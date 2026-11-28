@@ -83,3 +83,72 @@ export interface SenaryoSonucu {
   portfoy: string;
   egri: SenaryoAyi[];
 }
+
+// ------------------------------------------------------------------ kredi degerlendirme
+// api/schemas/kredi.py ile birebir ayni.
+export interface KrediGirdisi {
+  kredi_skoru: number;
+  ortak_borclu_skoru: number | null;
+  borclu_sayisi: number;
+  borc_gelir: number | null;
+  ilk_ev: "Y" | "N" | "U";
+  faiz: number;
+  tutar: number;
+  vade: number;
+  ltv: number;
+  cltv: number | null;
+  kredi_amaci: "P" | "C" | "R" | "U";
+  kanal: "R" | "C" | "B";
+  mi_yuzdesi: number | null;
+  mi_tipi: "1" | "2" | "yok";
+  eyalet: string;
+  konut_tipi: "SF" | "PU" | "CO" | "MH" | "CP";
+  oturma_durumu: "P" | "S" | "I";
+  degerlendirme_ay: string; // YYYY-AA
+  issizlik_artis: number;
+  ev_fiyati_degisim: number; // yuzde
+  faiz_degisim: number;
+}
+
+export interface OzetNokta {
+  ay: number;
+  batma: number;
+  erken: number;
+}
+
+export interface DegerlendirmeEgriNoktasi extends OzetNokta {
+  acik: number;
+  aylik_batma: number;
+  aylik_erken: number;
+}
+
+export interface Etken {
+  ozellik: string;
+  ad: string;
+  deger: string;
+  katki: number; // batma ham skoruna katki (pozitif: riski artirir)
+}
+
+export interface DegerlendirmeSonucu {
+  ozet: OzetNokta[];
+  egri: DegerlendirmeEgriNoktasi[];
+  aciklama: { ay: number; birim: string; taban: number; etkenler: Etken[] };
+  uyarilar: string[];
+  varsayimlar: Record<string, string | number>;
+  not: string;
+}
+
+export interface Secenek {
+  kod: string;
+  ad: string;
+}
+
+export interface SecenekYaniti {
+  kodlar: Record<"kanal" | "kredi_amaci" | "oturma_durumu" | "konut_tipi" | "ilk_ev" | "mi_tipi", Secenek[]>;
+  eyaletler: string[];
+  araliklar: Record<string, { en_az: number; en_cok: number }>;
+  egitim_araliklari: Record<string, { p01: number; p99: number }>;
+  makro_aylar: { ilk: string; son: string; varsayilan: string };
+  ornek_kredi: KrediGirdisi;
+  not: string;
+}

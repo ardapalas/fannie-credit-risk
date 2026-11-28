@@ -9,10 +9,13 @@ interface Props {
   secili: SenaryoAyi[];
   baz: SenaryoAyi[];
   bazMi: boolean;
+  ufuk?: number;
+  xEtiketi?: string;
+  seriAdi?: string;
 }
 
 /** Secili senaryo (kalin) ve her zaman soluk baz senaryo; olay rengi tum uygulamada ayni. */
-export function SenaryoGrafigi({ olay, secili, baz, bazMi }: Props) {
+export function SenaryoGrafigi({ olay, secili, baz, bazMi, ufuk = 36, xEtiketi = "Senaryo ayı (1 = Ocak 2010)", seriAdi = "Seçili senaryo" }: Props) {
   const r = useRenkler();
   const renk = olay === "batma" ? r.batma : r.erken;
   const baslik = olay === "batma" ? "Birikimli batma" : "Birikimli erken kapanış";
@@ -27,7 +30,7 @@ export function SenaryoGrafigi({ olay, secili, baz, bazMi }: Props) {
       </h3>
       <Lejant
         ogeler={[
-          { ad: "Seçili senaryo", renk, tur: "cizgi" },
+          { ad: seriAdi, renk, tur: "cizgi" },
           ...(bazMi ? [] : [{ ad: "Baz (0 / 0 / 0)", renk, tur: "kesik" as const, soluk: true }]),
         ]}
       />
@@ -37,12 +40,12 @@ export function SenaryoGrafigi({ olay, secili, baz, bazMi }: Props) {
           <XAxis
             dataKey="ay"
             type="number"
-            domain={[1, 36]}
-            ticks={[1, 6, 12, 18, 24, 30, 36]}
+            domain={[1, ufuk]}
+            ticks={ufuk === 36 ? [1, 6, 12, 18, 24, 30, 36] : [1, 12, 24, 36, 48, 60]}
             tick={{ fill: r.soluk, fontSize: 12 }}
             tickLine={false}
             axisLine={{ stroke: r.eksen }}
-            label={{ value: "Senaryo ayı (1 = Ocak 2010)", position: "insideBottom", offset: -12, fill: r.ikincil, fontSize: 12 }}
+            label={{ value: xEtiketi, position: "insideBottom", offset: -12, fill: r.ikincil, fontSize: 12 }}
           />
           <YAxis
             ticks={tikler}

@@ -1,11 +1,12 @@
 """Servis saglayicilari (FastAPI Depends). Router'lar bunlari kullanir; boylece rest katmani
 integration katmanini (oturum, repository) hic gormez: rest -> service -> integration."""
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from api.integration.db.repository import (EyaletDeposu, KusakDeposu, MetrikDeposu, SaglikDeposu,
-                                           SenaryoDeposu, VintageDeposu)
+from api.integration.db.repository import (DagilimDeposu, EyaletDeposu, KusakDeposu, MakroDeposu,
+                                           MetrikDeposu, SaglikDeposu, SenaryoDeposu, VintageDeposu)
 from api.integration.db.session import oturum_al
+from api.service.kredi_servisi import DegerlendirmeServisi
 from api.service.servisler import (EyaletServisi, KusakServisi, MetrikServisi, SaglikServisi,
                                    SenaryoServisi, VintageServisi)
 
@@ -30,5 +31,14 @@ def senaryo_servisi(o: Session = Depends(oturum_al)) -> SenaryoServisi:
     return SenaryoServisi(SenaryoDeposu(o))
 
 
-def saglik_servisi(o: Session = Depends(oturum_al)) -> SaglikServisi:
-    return SaglikServisi(SaglikDeposu(o), SenaryoDeposu(o))
+def kredi_modeli(request: Request):
+    """Uygulama acilisinda BIR KEZ yuklenen dondurulmus model (yoksa None). Testlerde sahte modelle degistirilir."""
+    return getattr(request.app.state, "kredi_modeli", None)
+
+
+def saglik_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli)) -> SaglikServisi:
+    return SaglikServisi(SaglikDeposu(o), SenaryoDeposu(o), model_yuklendi=model is not None)
+
+
+def degerlendirme_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli)) -> DegerlendirmeServisi:
+    return DegerlendirmeServisi(model, MakroDeposu(o), DagilimDeposu(o))

@@ -3,7 +3,9 @@
 LISANS: buraya sadece TOPLULASTIRILMIS veri girer. Kredi bazinda satir, kredi_id veya tekil
 kredi bilgisi YOK. Kucuk hucreler (30'dan az kredi) export sirasinda atilir veya null yazilir.
 """
-from sqlalchemy import Float, Integer, String
+from datetime import date
+
+from sqlalchemy import Date, Float, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -64,3 +66,35 @@ class SenaryoSonuc(Taban):
     batma: Mapped[float] = mapped_column(Float)
     erken: Mapped[float] = mapped_column(Float)
     acik: Mapped[float] = mapped_column(Float)
+
+
+class MakroAylik(Taban):
+    """FRED'in herkese acik makro verisi (data/processed/makro.parquet ile ayni): eyalet x ay.
+    Ulusal seriler (faiz_30y, issizlik_abd) her eyalet satirinda tekrar eder. POST /loans/evaluate kullanir."""
+    __tablename__ = "makro_aylik"
+    ay: Mapped[date] = mapped_column(Date, primary_key=True)
+    eyalet: Mapped[str] = mapped_column(String(2), primary_key=True)
+    issizlik_eyalet: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hpi_eyalet: Mapped[float | None] = mapped_column(Float, nullable=True)
+    faiz_30y: Mapped[float] = mapped_column(Float)
+    issizlik_abd: Mapped[float] = mapped_column(Float)
+
+
+class EgitimAralik(Taban):
+    """Egitim kredilerinde (2005-2008) sayisal girdilerin %1 ve %99 degerleri (uyarilar icin).
+    En kucuk / en buyuk deger tutulmaz: tek bir krediye ait olabilir."""
+    __tablename__ = "egitim_aralik"
+    ozellik: Mapped[str] = mapped_column(String(48), primary_key=True)
+    p01: Mapped[float] = mapped_column(Float)
+    p99: Mapped[float] = mapped_column(Float)
+    kredi_sayisi: Mapped[int] = mapped_column(Integer)
+
+
+class EgitimKombinasyon(Taban):
+    """Egitimde konut tipi x oturma durumu x kredi amaci kombinasyonlari. SADECE 30 ve uzeri kredili
+    kombinasyonlar yazilir (kucuk hucre kurali); tabloda olmayan kombinasyon 'egitimde nadir' demektir."""
+    __tablename__ = "egitim_kombinasyon"
+    konut_tipi: Mapped[str] = mapped_column(String(2), primary_key=True)
+    oturma: Mapped[str] = mapped_column(String(1), primary_key=True)
+    amac: Mapped[str] = mapped_column(String(1), primary_key=True)
+    kredi_sayisi: Mapped[int] = mapped_column(Integer)

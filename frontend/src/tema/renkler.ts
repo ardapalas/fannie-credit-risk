@@ -26,6 +26,11 @@ export interface GrafikRenkleri {
   bolum: Record<"egitim" | "dogrulama" | "test", string>;
   /** Harita: tek tonlu sirali rampa, dusuk -> yuksek battı orani */
   harita: string[];
+  /** Kredi degerlendirme etkenleri: riski artiran / azaltan (paletin zitlik cifti kirmizi-mavi).
+   *  Acik: L 0,54 / 0,67 (azaltanin kontrasti 3:1 alti -> cubuklarda deger etiketi zorunlu);
+   *  koyu: L 0,67 / 0,53, tum kontroller PASS. */
+  artiran: string;
+  azaltan: string;
   haritaYok: string; // veri yok (eyalet listede degil)
   tarama: string; // yetersiz veri deseni
 }
@@ -43,6 +48,8 @@ export const RENKLER: Record<TemaAdi, GrafikRenkleri> = {
     kusak: ["#2a78d6", "#e87ba4", "#008300"],
     bolum: { egitim: "#86b6ef", dogrulama: "#2a78d6", test: "#184f95" },
     harita: ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281"],
+    artiran: "#c0392b",
+    azaltan: "#5598e7",
     haritaYok: "#f0efec",
     tarama: "#898781",
   },
@@ -58,6 +65,8 @@ export const RENKLER: Record<TemaAdi, GrafikRenkleri> = {
     kusak: ["#3987e5", "#d55181", "#0ca30c"],
     bolum: { egitim: "#256abf", dogrulama: "#5598e7", test: "#b7d3f6" },
     harita: ["#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4"],
+    artiran: "#e66767",
+    azaltan: "#256abf",
     haritaYok: "#262624",
     tarama: "#898781",
   },

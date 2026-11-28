@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from api.domain.nesneler import (EgriNoktasi, EyaletOzeti, KusakOzeti, ModelMetrigi, SenaryoAyi,
                                  SenaryoParametreleri, VintageSerisi)
-from api.integration.db.models import EyaletOzet, KusakOzet, ModelMetrik, SenaryoSonuc, VintageEgri
+from api.integration.db.models import (EgitimAralik, EgitimKombinasyon, EyaletOzet, KusakOzet, MakroAylik,
+                                       ModelMetrik, SenaryoSonuc, VintageEgri)
 
 
 class VintageDeposu:
@@ -76,6 +77,32 @@ class SenaryoDeposu:
         return len(self.oturum.execute(
             select(SenaryoSonuc.issizlik, SenaryoSonuc.ev_fiyati, SenaryoSonuc.faiz,
                    SenaryoSonuc.gecis, SenaryoSonuc.ufuk).distinct()).all())
+
+
+class MakroDeposu:
+    def __init__(self, oturum: Session):
+        self.oturum = oturum
+
+    def tablo(self):
+        """makro.parquet biciminde DataFrame (stres.makro_ozellikleri girdisi)."""
+        import pandas as pd
+
+        satirlar = self.oturum.execute(select(MakroAylik).order_by(MakroAylik.ay, MakroAylik.eyalet)).scalars()
+        return pd.DataFrame([{"ay": pd.Timestamp(r.ay), "property_state": r.eyalet,
+                              "issizlik_eyalet": r.issizlik_eyalet, "hpi_eyalet": r.hpi_eyalet,
+                              "faiz_30y": r.faiz_30y, "issizlik_abd": r.issizlik_abd} for r in satirlar])
+
+
+class DagilimDeposu:
+    def __init__(self, oturum: Session):
+        self.oturum = oturum
+
+    def araliklar(self) -> dict:
+        from api.domain.kredi import Aralik
+        return {r.ozellik: Aralik(r.p01, r.p99) for r in self.oturum.scalars(select(EgitimAralik))}
+
+    def kombinasyonlar(self) -> set[tuple[str, str, str]]:
+        return {(r.konut_tipi, r.oturma, r.amac) for r in self.oturum.scalars(select(EgitimKombinasyon))}
 
 
 class SaglikDeposu:

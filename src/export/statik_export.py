@@ -10,7 +10,9 @@ Kullanim (proje kok dizininden):
   yarisan risk hesabi: h_k(t) = olay / risk, S(t) = prod(1 - h1 - h2), CIF_k(t) = sum S(t-1) h_k(t).
 - LISANS / kucuk hucre kurali: sadece toplulastirilmis veri. Riskte 30'dan az kredi kalan yas
   noktalari ATILIR; eyalet x yil hucrelerinde 30'dan az kredi -> kredi_sayisi ve oran NULL.
-- Tekrar calistirilabilir: bu dort tablo silinip yeniden yazilir (senaryo_sonuc'a dokunmaz).
+- Ayrica POST /loans/evaluate icin: makro_aylik (FRED, herkese acik), egitim_aralik (%1/%99),
+  egitim_kombinasyon (sadece 30+ kredili kombinasyonlar).
+- Tekrar calistirilabilir: bu tablolar silinip yeniden yazilir (senaryo_sonuc'a dokunmaz).
 """
 import sys
 from pathlib import Path
@@ -23,8 +25,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sqlalchemy import delete, func, select  # noqa: E402
 
-from api.integration.db.models import (EyaletOzet, KusakOzet, ModelMetrik, Taban,  # noqa: E402
-                                       VintageEgri)
+from api.integration.db.models import (EgitimAralik, EgitimKombinasyon, EyaletOzet,  # noqa: E402
+                                       KusakOzet, MakroAylik, ModelMetrik, Taban, VintageEgri)
 from api.integration.db.session import OturumYap, motor  # noqa: E402
 from vintage import birikimli  # noqa: E402
 
@@ -116,8 +118,41 @@ def metrik_satirlari():
             for (m, mo, du, b), v in uzun.items()]
 
 
+SAYISAL_GIRDILER = ["borrower_credit_score_at_origination", "original_interest_rate", "original_upb",
+                    "original_loan_term", "original_loan_to_value_ratio_ltv",
+                    "original_combined_loan_to_value_ratio_cltv", "debt_to_income_dti",
+                    "number_of_borrowers", "mortgage_insurance_percentage"]
+
+
+def makro_satirlari():
+    """FRED makro verisi (herkese acik, toplulastirilmis): eyalet x ay. POST /loans/evaluate icin."""
+    mk = pd.read_parquet(f"{ISLENMIS}/makro.parquet")
+    mk["ay"] = pd.to_datetime(mk["ay"]).dt.date
+    mk = mk.sort_values(["ay", "property_state"])
+    bos = lambda v: None if pd.isna(v) else float(v)  # noqa: E731
+    return [dict(ay=r.ay, eyalet=r.property_state, issizlik_eyalet=bos(r.issizlik_eyalet),
+                 hpi_eyalet=bos(r.hpi_eyalet), faiz_30y=float(r.faiz_30y), issizlik_abd=float(r.issizlik_abd))
+            for r in mk.itertuples()]
+
+
+def egitim_dagilimi(con):
+    """Egitim kredileri (2005-2008): sayisal girdilerin %1/%99 degerleri + kombinasyon sayilari (>= ESIK)."""
+    egitim = f"read_parquet('{ISLENMIS}/tum_krediler.parquet') WHERE left(ceyrek, 4) <= '2008'"
+    aralik = []
+    for c in SAYISAL_GIRDILER:
+        p01, p99, n = con.sql(f"SELECT quantile_cont({c}, 0.01), quantile_cont({c}, 0.99), COUNT({c}) "
+                              f"FROM {egitim}").fetchone()
+        aralik.append(dict(ozellik=c, p01=float(p01), p99=float(p99), kredi_sayisi=int(n)))
+    kombi = con.sql(f"""
+        SELECT property_type, occupancy_status, loan_purpose, COUNT(*) AS n FROM {egitim}
+        GROUP BY ALL HAVING COUNT(*) >= {ESIK} ORDER BY ALL
+    """).fetchall()
+    kombinasyon = [dict(konut_tipi=a, oturma=b, amac=c, kredi_sayisi=int(n)) for a, b, c, n in kombi]
+    return aralik, kombinasyon
+
+
 def main():
-    tablolar = [VintageEgri, KusakOzet, EyaletOzet, ModelMetrik]
+    tablolar = [VintageEgri, KusakOzet, EyaletOzet, ModelMetrik, MakroAylik, EgitimAralik, EgitimKombinasyon]
     Taban.metadata.create_all(motor, tables=[t.__table__ for t in tablolar])
     con = duckdb.connect()
     con.execute("SET memory_limit='6GB'")
@@ -126,10 +161,13 @@ def main():
     kusak = kusak_satirlari(con)
     eyalet, gizli_eyalet = eyalet_satirlari(con)
     metrik = metrik_satirlari()
+    makro = makro_satirlari()
+    aralik, kombinasyon = egitim_dagilimi(con)
 
     with OturumYap.begin() as o:                # tek transaction: ya hepsi ya hicbiri
         for tablo, satirlar in [(VintageEgri, vintage), (KusakOzet, kusak),
-                                (EyaletOzet, eyalet), (ModelMetrik, metrik)]:
+                                (EyaletOzet, eyalet), (ModelMetrik, metrik), (MakroAylik, makro),
+                                (EgitimAralik, aralik), (EgitimKombinasyon, kombinasyon)]:
             o.execute(delete(tablo))
             o.execute(tablo.__table__.insert(), satirlar)
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 import sys
 
-import duckdb
+# duckdb sadece hazirla()'da ice aktarilir: API eksikleri_isle()'yi kullanir, imajinda duckdb yok.
 import numpy as np
 import pandas as pd
 
@@ -149,6 +149,7 @@ def hazirla(ceyrek, oran=0.05, con=None):
     """Tek bir ceyregi bastan sona isler ve kredi tablosunu kaydeder."""
     ISLENMIS.mkdir(parents=True, exist_ok=True)
     if con is None:
+        import duckdb
         con = duckdb.connect()
         con.execute("SET memory_limit='4GB'")
     p = ham_parquet(con, ceyrek, oran)

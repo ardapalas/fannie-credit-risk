@@ -15,6 +15,7 @@ class Ayarlar(BaseSettings):
     model_config = SettingsConfigDict(env_file=KOK / ".env", extra="ignore")
 
     database_url: str = f"sqlite:///{(KOK / 'data' / 'api.db').as_posix()}"
+    model_dizini: Path = KOK / "models"           # dondurulmus modeller (Docker: salt okunur volume)
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
 

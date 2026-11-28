@@ -1,7 +1,10 @@
 // API endpoint'leri: tum fetch islemleri buradan gecer.
-import { apiGet } from "./client";
+import { apiGet, apiPost } from "./client";
 import type {
+  DegerlendirmeSonucu,
   EyaletOzeti,
+  KrediGirdisi,
+  SecenekYaniti,
   KusakOzeti,
   ModelMetrigi,
   Olay,
@@ -27,4 +30,9 @@ export const api = {
 
   senaryo: (p: SenaryoParametreleri, signal?: AbortSignal) =>
     apiGet<SenaryoSonucu>("/scenarios", { issizlik: p.issizlik, ev_fiyati: p.ev_fiyati, faiz: p.faiz }, signal),
+
+  krediSecenekleri: (signal?: AbortSignal) => apiGet<SecenekYaniti>("/loans/options", undefined, signal),
+
+  krediDegerlendir: (girdi: KrediGirdisi, signal?: AbortSignal) =>
+    apiPost<DegerlendirmeSonucu>("/loans/evaluate", girdi, signal),
 };

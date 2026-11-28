@@ -15,8 +15,12 @@ Nihai model: kalibre LightGBM (etiket `model-v1`, dondurulmuş).
 | ![Genel bakış: temel sayılar ve model karşılaştırma tablosu](docs/screenshots/genel-bakis.png) | ![Kuşaklar: kuşak bazında battı oranı ve birikimli eğriler](docs/screenshots/kusaklar.png) |
 | **Eyalet haritası** | **Senaryo analizi** |
 | ![Eyalet haritası: 2007 kredilerinin eyalet bazında battı oranı](docs/screenshots/eyalet-haritasi.png) | ![Senaryo analizi: makro şoklar altında birikimli batma ve erken kapanış](docs/screenshots/senaryo-analizi.png) |
+| **Kredi değerlendirme** | |
+| ![Kredi değerlendirme: örnek krediyle 60 aylık olasılıklar, en etkili özellikler ve uyarılar](docs/screenshots/kredi-degerlendirme.png) | |
 
-Arayüz yalnızca toplulaştırılmış veri gösterir. Çalıştırma adımları: [Arayüz (React)](#arayüz-react).
+Arayüz yalnızca toplulaştırılmış veri gösterir; kredi değerlendirme sayfası girilen krediyi canlı hesaplar ve
+saklamaz (görüntüdeki değerler "Örnek kredi ile doldur" düğmesinin tipik değerleridir, gerçek bir kredi değil).
+Çalıştırma adımları: [Arayüz (React)](#arayüz-react).
 
 ## Kurulum
 
@@ -90,6 +94,8 @@ Swagger arayüzü: <http://localhost:8000/docs>
 | `GET /states?yil=` | Eyalet × yıl battı oranları (küçük hücreler gizli) |
 | `GET /model/metrics?bolum=` | Doğrulama ve test metrikleri |
 | `GET /scenarios?issizlik=&ev_fiyati=&faiz=` | Izgaradaki en yakın stres senaryosu; aralık dışı değer 422 |
+| `POST /loans/evaluate` | Tek bir kredinin 60 aylık batma / erken kapanış olasılıkları ve en etkili 8 özellik (canlı hesap, kredi saklanmaz) |
+| `GET /loans/options` | Değerlendirme formu için geçerli kodlar, aralıklar, makro ayları ve örnek kredi |
 
 ### Docker ile çalıştırma
 
@@ -111,13 +117,33 @@ python src/export/statik_export.py
 python src/export/senaryo_izgara.py     # veya SQLite'tan: python src/export/postgrese_kopyala.py
 ```
 
-- İmaja sadece `api/` ve `requirements-api.txt` girer (`.dockerignore` beyaz liste). Fannie verisi,
-  `.env`, `models/`, notebook'lar ve raporlar imajda yoktur.
+- İmaja sadece `api/`, `requirements-api.txt` ve `POST /loans/evaluate`'in yeniden kullandığı 7 model
+  dosyası (`src/model/` ve `src/data/prepare_data.py`, kod — veri değil) girer (`.dockerignore` beyaz liste).
+  Fannie verisi, `.env`, `models/`, notebook'lar ve raporlar imajda yoktur.
 - `requirements-api.txt` sadece API'nin ve model yüklemenin ihtiyacı olan paketleri içerir (imaj
   ~740 MB; `requirements.txt` ile ~3 GB). Sürümler `requirements.txt` ile birebir aynıdır: dondurulmuş
   modeller aynı lightgbm / scikit-learn / pandas sürümleriyle yüklenmelidir.
 - `models/` konteynere **salt okunur** volume olarak bağlanır (`/app/models`); modeller dondurulmuştur.
 - Konteyner root olmayan `uygulama` kullanıcısıyla çalışır.
+
+### Kredi değerlendirme (`POST /loans/evaluate`)
+
+Kredi, değerlendirme ayında verilmiş sayılır; makro koşullar (eyalet işsizliği, ev fiyat endeksi, 30 yıllık
+faiz) o ayın seviyesinde sabit tutulur, isteğe bağlı şoklar ilk 12 ayda doğrusal uygulanır. Dondurulmuş
+kalibre LightGBM 60 ayın aylık olasılıklarını üretir; yarışan risk zinciri `S(t) = Π(1 − q_batma − q_erken)`.
+Açıklama: 24. ayda batma sınıfı için LightGBM `pred_contrib` (ham skor, olasılık değil). Girdi eğitim
+verisinin dışındaysa (ör. LTV > 97, nadir kombinasyon) ya da şok uygulandıysa uyarı döner. Model uygulama
+açılışında bir kez yüklenir; `models/` yoksa endpoint 503 döner, diğerleri çalışır.
+
+Özellik ve senaryo kodu kopyalanmaz; `prepare_data.eksikleri_isle`, `stres.makro_ozellikleri` ve
+`stres.ay_ozellikleri` doğrudan kullanılır. Tutarlılık kontrolü (yerelde; veri gerektirir, çıktısı
+commit edilmez):
+
+```powershell
+python src/model/tutarlilik_evaluate.py 20   # endpoint kod yolu vs stres.senaryo_calistir
+```
+
+> Araştırma prototipidir, kredi kararı değildir; model 2005–2012 kredileriyle eğitildi.
 
 ### Testler
 
@@ -148,7 +174,8 @@ izin verir.
 
 Sayfalar: **Genel bakış** (temel sayılar, model karşılaştırması), **Kuşaklar** (kuşak battı oranları,
 en fazla 3 kuşağın birikimli eğrileri), **Eyalet haritası** (yıl seçici; yetersiz veri taralı),
-**Senaryo analizi** (ızgaraya kilitli kaydırıcılar, baz senaryoyla karşılaştırma).
+**Senaryo analizi** (ızgaraya kilitli kaydırıcılar, baz senaryoyla karşılaştırma),
+**Kredi değerlendirme** (form, 12/36/60. ay batma, 60 aylık eğriler, en etkili özellikler, uyarılar).
 
 ### Ekran görüntüleri (geliştirme aracı)
 

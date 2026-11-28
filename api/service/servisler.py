@@ -56,12 +56,13 @@ class SenaryoServisi:
 
 
 class SaglikServisi:
-    def __init__(self, saglik: SaglikDeposu, senaryo: SenaryoDeposu):
-        self.saglik, self.senaryo = saglik, senaryo
+    def __init__(self, saglik: SaglikDeposu, senaryo: SenaryoDeposu, model_yuklendi: bool = False):
+        self.saglik, self.senaryo, self.model_yuklendi = saglik, senaryo, model_yuklendi
 
     def durum(self) -> dict:
         baglanti = self.saglik.baglanti_var_mi()
         return {"durum": "ok" if baglanti else "hata",
                 "veritabani": baglanti,
+                "model_yuklendi": self.model_yuklendi,
                 "senaryo_sayisi": self.senaryo.senaryo_sayisi() if baglanti else 0,
                 "senaryo_izgara_boyutu": len(izgara.ISSIZLIK) * len(izgara.EV_FIYATI) * len(izgara.FAIZ)}

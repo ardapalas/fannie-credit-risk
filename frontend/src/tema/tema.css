@@ -198,3 +198,31 @@ select {
   .kart { padding: 0.85rem; }
   h1 { font-size: 1.3rem; }
 }
+
+/* ---------- kredi degerlendirme formu ---------- */
+.izgara-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
+.form-gruplari { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.form-grubu { border: 1px solid var(--cizgi); border-radius: var(--yaricap); padding: 0.6rem 0.8rem 0.8rem; margin: 0; min-width: 0; }
+.form-grubu legend { font-weight: 600; font-size: 0.92rem; padding: 0 0.3rem; }
+.form-alan { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; margin-top: 0.55rem; }
+.form-alan input, .form-alan select {
+  font: inherit; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; width: 100%;
+  border: 1px solid var(--cerceve); background: var(--yuzey); color: var(--murekkep);
+}
+.form-alan input:disabled { background: var(--yuzey-2); color: var(--soluk); }
+.form-alan input:invalid:not(:placeholder-shown):not(:disabled) { border-color: var(--hata); }
+.form-alt { margin-top: 1rem; }
+.dugme-birincil { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; padding: 0.45rem 1.2rem; }
+.dugme-birincil:hover { background: var(--vurgu-metin); }
+.dugme-birincil:disabled { opacity: 0.6; cursor: wait; }
+.uyari-kutu {
+  margin-top: 1rem; border: 1px solid var(--cerceve); border-left: 3px solid var(--soluk);
+  background: var(--yuzey); border-radius: var(--yaricap); padding: 0.7rem 1rem; font-size: 0.88rem;
+}
+.uyari-kutu ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
+.uyari-kutu li + li { margin-top: 0.25rem; }
+@media (max-width: 1000px) { .form-gruplari { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .form-gruplari, .izgara-3 { grid-template-columns: minmax(0, 1fr); }
+}

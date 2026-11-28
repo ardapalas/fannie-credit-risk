@@ -17,6 +17,10 @@ COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 
 COPY api/ ./api/
+# POST /loans/evaluate ozellik/senaryo kodunu KOPYALAMADAN yeniden kullanir (sadece bu dosyalar)
+COPY src/model/features.py src/model/model_lgbm.py src/model/model_logreg.py \
+     src/model/kalibrasyon.py src/model/karsilastir.py src/model/stres.py ./src/model/
+COPY src/data/prepare_data.py ./src/data/
 
 USER uygulama
 

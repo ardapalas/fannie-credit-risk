@@ -21,13 +21,38 @@ export async function apiGet<T>(yol: string, parametreler?: Parametreler, signal
   for (const [anahtar, deger] of Object.entries(parametreler ?? {})) {
     if (deger !== undefined && deger !== null && deger !== "") url.searchParams.set(anahtar, String(deger));
   }
+  return istek<T>(url, { headers: { Accept: "application/json" } }, signal);
+}
 
+export async function apiPost<T>(yol: string, govde: unknown, signal?: AbortSignal): Promise<T> {
+  return istek<T>(
+    new URL(API_URL + yol),
+    { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(govde) },
+    signal,
+  );
+}
+
+/** 422 ayrintisi: FastAPI dogrulama listesi ya da duz metin -> okunabilir satirlar */
+function ayrintiMetni(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((d) => {
+        const alan = Array.isArray(d?.loc) ? d.loc.filter((x: unknown) => x !== "body").join(".") : "";
+        return `${alan ? alan + ": " : ""}${d?.msg ?? ""}`;
+      })
+      .join(" · ");
+  }
+  return "";
+}
+
+async function istek<T>(url: URL, ayar: RequestInit, signal?: AbortSignal): Promise<T> {
   const zamanAsimi = AbortSignal.timeout(ZAMAN_ASIMI_MS);
   const birlesik = signal ? AbortSignal.any([signal, zamanAsimi]) : zamanAsimi;
 
   let yanit: Response;
   try {
-    yanit = await fetch(url, { signal: birlesik, headers: { Accept: "application/json" } });
+    yanit = await fetch(url, { ...ayar, signal: birlesik });
   } catch (e) {
     if (signal?.aborted) throw e; // bilesen kapandi: sessizce iptal
     if (zamanAsimi.aborted) {
@@ -41,7 +66,7 @@ export async function apiGet<T>(yol: string, parametreler?: Parametreler, signal
     let ayrinti = "";
     try {
       const govde = await yanit.json();
-      ayrinti = typeof govde?.detail === "string" ? govde.detail : "";
+      ayrinti = ayrintiMetni(govde?.detail);
     } catch {
       /* govde JSON degil */
     }

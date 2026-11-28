@@ -38,6 +38,17 @@ def main():
                     yol_png = cikti / f"{ad}_{tema}_{ekran_ad}.png"
                     sayfa.screenshot(path=str(yol_png), full_page=True)
                     print("kaydedildi:", yol_png.name)
+
+                # Kredi degerlendirme: ornek krediyle doldur, gonder, sonucu bekle
+                sayfa.goto(adres + "/kredi", wait_until="networkidle")
+                sayfa.get_by_role("button", name="Örnek kredi ile doldur").click()
+                sayfa.get_by_role("button", name="Değerlendir").click()
+                sayfa.wait_for_selector(".recharts-surface", timeout=20_000)
+                sayfa.evaluate("window.scrollTo(0, 0)")   # yapiskan menu tam sayfa goruntusunde ustte kalsin
+                sayfa.wait_for_timeout(400)
+                yol_png = cikti / f"kredi_{tema}_{ekran_ad}.png"
+                sayfa.screenshot(path=str(yol_png), full_page=True)
+                print("kaydedildi:", yol_png.name)
                 baglam.close()
 
         # API kapali durumu: API'ye giden istekler kesilir

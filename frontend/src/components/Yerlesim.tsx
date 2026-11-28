@@ -6,6 +6,7 @@ const SAYFALAR = [
   { yol: "/kusaklar", ad: "Kuşaklar" },
   { yol: "/harita", ad: "Eyalet haritası" },
   { yol: "/senaryo", ad: "Senaryo analizi" },
+  { yol: "/kredi", ad: "Kredi değerlendirme" },
 ];
 
 export function Yerlesim() {

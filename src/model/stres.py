@@ -27,12 +27,9 @@ Test kusaklarina (2010-2012 kredileri) DOKUNMAZ.
 import sys
 import time
 
-import duckdb
+# duckdb ve matplotlib sadece onlari kullanan fonksiyonlarda ice aktarilir: API imaji (backend)
+# bu modulu kullanir ve o imajda duckdb/matplotlib yok.
 import joblib
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -81,6 +78,9 @@ def _portfoy_sql(tarih, bas_yil, son_yil):
                           AND m0.property_state = k.property_state
         WHERE a.ay = DATE '{tarih}'
           AND left(k.ceyrek, 4) BETWEEN '{bas_yil}' AND '{son_yil}'
+        -- DuckDB paralel calisir; ORDER BY olmadan satir sirasi her calistirmada degisir ve
+        -- ayni tohumla orneklem bile farkli krediler secer (2026-11-28'de bulundu).
+        ORDER BY a.kredi_id
     """
 
 
@@ -89,6 +89,7 @@ def portfoy_yukle(tarih="2010-01-01", bas_yil=2005, son_yil=2009, orneklem=None,
     Test kusaklari (2010+) istenirse hata verir."""
     if int(son_yil) >= 2010:
         raise ValueError("test kusaklari (2010-2012) stres portfoyune alinmaz")
+    import duckdb
     con = duckdb.connect()
     con.execute("SET memory_limit='6GB'")
     pf = con.sql(_portfoy_sql(tarih, bas_yil, son_yil)).df()
@@ -112,6 +113,55 @@ def portfoy_kontrol(pf, tarih):
     assert fark < 1e-6 and kat, "portfoy ozellikleri egitim setiyle uyusmuyor"
 
 
+# ----------------------------------------------------------------- ozellikler
+def makro_ozellikleri(kredi, makro, baslangic_ay, degerlendirme_ay):
+    """build_dataset.py / _portfoy_sql'deki SQL formullerinin Python karsiligi (POST /loans/evaluate).
+    kredi: property_state, original_interest_rate, original_loan_to_value_ratio_ltv sutunlari.
+    makro: ay, property_state, issizlik_eyalet, hpi_eyalet, faiz_30y, issizlik_abd (makro.parquet bicimi).
+    baslangic_ay: kredinin baslangic ayi (tek deger veya kredi basina Series); degerlendirme_ay: Timestamp.
+    Doner: yas, issizlik_eyalet, faiz_farki, guncel_ltv, issizlik_degisim (kredi ile ayni index).
+      issizlik_eyalet  = COALESCE(eyalet issizligi, ABD issizligi)
+      faiz_farki       = kredi faizi - 30y faiz
+      guncel_ltv       = LTV * COALESCE(baslangictaki HPI / bugunku HPI, 1)
+      issizlik_degisim = COALESCE(bugunku eyalet issizligi - baslangictaki, 0)"""
+    mk = makro.assign(ay=pd.to_datetime(makro["ay"]))
+    ulusal = mk.drop_duplicates("ay").set_index("ay")[["faiz_30y", "issizlik_abd"]]
+    eyalet = mk.set_index(["ay", "property_state"])[["issizlik_eyalet", "hpi_eyalet"]]
+    T = pd.Timestamp(degerlendirme_ay)
+    bas = pd.to_datetime(pd.Series(baslangic_ay, index=kredi.index))
+    st = kredi["property_state"].astype(str)
+    simdi = eyalet.reindex(pd.MultiIndex.from_arrays([[T] * len(kredi), st])).set_axis(kredi.index)
+    ilk = eyalet.reindex(pd.MultiIndex.from_arrays([bas, st])).set_axis(kredi.index)
+    u = ulusal.loc[T]
+    yas = (T.year - bas.dt.year) * 12 + (T.month - bas.dt.month)
+    return pd.DataFrame({
+        "yas": yas.astype("int64"),
+        "issizlik_eyalet": simdi["issizlik_eyalet"].fillna(u["issizlik_abd"]).astype(float),
+        "faiz_farki": (kredi["original_interest_rate"] - u["faiz_30y"]).astype(float),
+        "guncel_ltv": (kredi["original_loan_to_value_ratio_ltv"]
+                       * (ilk["hpi_eyalet"] / simdi["hpi_eyalet"]).fillna(1)).astype(float),
+        "issizlik_degisim": (simdi["issizlik_eyalet"] - ilk["issizlik_eyalet"]).fillna(0).astype(float),
+    }, index=kredi.index)
+
+
+def ay_ozellikleri(X0, t, issizlik_artis=0.0, ev_fiyati_degisim=0.0, faiz_degisim=0.0, gecis_ay=12):
+    """Senaryonun t. ayindaki (1'den baslar) ozellikler: yas + (t-1), soklar gecis_ay boyunca dogrusal.
+    t tek sayi (senaryo_calistir) ya da X0 ile ayni uzunlukta dizi olabilir (POST /loans/evaluate:
+    tek kredinin 60 ayi tek seferde)."""
+    if np.ndim(t) == 0:
+        r = 1.0 if gecis_ay == 0 else min(t / gecis_ay, 1.0)   # sokun ne kadari uygulandi
+    else:
+        t = np.asarray(t)
+        r = np.ones(len(t)) if gecis_ay == 0 else np.minimum(t / gecis_ay, 1.0)
+    X = X0.copy()
+    X["yas"] = X0["yas"] + (t - 1)
+    X["issizlik_eyalet"] = X0["issizlik_eyalet"] + issizlik_artis * r
+    X["issizlik_degisim"] = X0["issizlik_degisim"] + issizlik_artis * r
+    X["guncel_ltv"] = X0["guncel_ltv"] / (1 + ev_fiyati_degisim * r)
+    X["faiz_farki"] = X0["faiz_farki"] - faiz_degisim * r
+    return X
+
+
 # ----------------------------------------------------------------- senaryo
 def senaryo_calistir(pf, m, issizlik_artis=0.0, ev_fiyati_degisim=0.0, faiz_degisim=0.0,
                      ufuk=36, gecis_ay=12):
@@ -124,13 +174,7 @@ def senaryo_calistir(pf, m, issizlik_artis=0.0, ev_fiyati_degisim=0.0, faiz_degi
     S, cif1, cif2 = np.ones(n), np.zeros(n), np.zeros(n)
     satirlar = []
     for t in range(1, ufuk + 1):
-        r = 1.0 if gecis_ay == 0 else min(t / gecis_ay, 1.0)   # sokun ne kadari uygulandi
-        X = X0.copy()
-        X["yas"] = X0["yas"] + (t - 1)
-        X["issizlik_eyalet"] = X0["issizlik_eyalet"] + issizlik_artis * r
-        X["issizlik_degisim"] = X0["issizlik_degisim"] + issizlik_artis * r
-        X["guncel_ltv"] = X0["guncel_ltv"] / (1 + ev_fiyati_degisim * r)
-        X["faiz_farki"] = X0["faiz_farki"] - faiz_degisim * r
+        X = ay_ozellikleri(X0, t, issizlik_artis, ev_fiyati_degisim, faiz_degisim, gecis_ay)
         q = uygula(m["model"].predict_proba(X), m["kalibrasyon"])
         assert (q[:, 0] > 0).all()
         cif1 += S * q[:, 1]
@@ -143,6 +187,7 @@ def senaryo_calistir(pf, m, issizlik_artis=0.0, ev_fiyati_degisim=0.0, faiz_degi
 def gerceklesen(tarih, bas_yil, son_yil, ufuk=36):
     """Portfoyun gercekte yasadigi birikimli oranlar (kredi-ay tablosu, orneklemsiz).
     Ayni zincirleme formul: her ay riskteki kredilerde olay payi -> birikim."""
+    import duckdb
     P = ISLENMIS.as_posix()
     g = duckdb.sql(f"""
         WITH pf AS (
@@ -189,6 +234,7 @@ def ozet(egri, ad):
 
 
 def stil(ax, ondalik):
+    import matplotlib.ticker
     ax.set_facecolor(ZEMIN)
     ax.grid(axis="y", color=IZGARA, linewidth=0.6)
     ax.set_axisbelow(True)
@@ -203,6 +249,9 @@ def stil(ax, ondalik):
 
 
 def grafik(egriler, gercek, dosya, gercek_etiket):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
     plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
     fig, eksenler = plt.subplots(1, 2, figsize=(11, 4.2), facecolor=ZEMIN)
     for ax, (olay, baslik, ondalik) in zip(eksenler, [("batma", "Birikimli batma", 1),
