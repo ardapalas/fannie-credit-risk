@@ -19,7 +19,8 @@ export const api = {
 
   kusaklar: (signal?: AbortSignal) => apiGet<KusakOzeti[]>("/cohorts", undefined, signal),
 
-  vintagelar: (ceyrek: string, olay?: Olay, signal?: AbortSignal) =>
+  /** ceyrek verilmezse butun kusaklar */
+  vintagelar: (ceyrek?: string, olay?: Olay, signal?: AbortSignal) =>
     apiGet<VintageSerisi[]>("/vintages", { ceyrek, olay }, signal),
 
   /** yil verilmezse tum yillar (431 hucre) */

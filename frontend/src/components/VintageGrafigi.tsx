@@ -28,7 +28,7 @@ export function VintageGrafigi({ olay, seriler, renkler }: Props) {
   const tikler = guzelTikler(Math.max(0, ...ilgili.flatMap((s) => s.noktalar.map((n) => n.deger))));
 
   // Dogrudan etiket: gercek egrinin son noktasina kusak adi (kimlik yalnizca renge kalmasin;
-  // acik temada bir kusak renginin kontrasti 3:1'in altinda). Metin rengi metin murekkebi.
+  // renk korlugunde de okunsun). Metin rengi metin murekkebi.
   const sonYas = (c: string) => {
     const s = ilgili.find((x) => x.ceyrek === c && x.seri === "gercek");
     return s?.noktalar[s.noktalar.length - 1]?.yas;

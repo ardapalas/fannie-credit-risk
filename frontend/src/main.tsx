@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "./tema/fontlar.css";
 import "./tema/tema.css";
 
 createRoot(document.getElementById("root")!).render(

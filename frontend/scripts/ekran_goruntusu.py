@@ -3,7 +3,7 @@
 Kullanim (once API ve `npm run dev` calisiyor olmali):
     python frontend/scripts/ekran_goruntusu.py CIKTI_DIZINI [--adres http://localhost:5173]
 
-Her sayfa: acik/koyu tema x masaustu (1280) / telefon (390). Ek olarak "API kapali" durumu
+Her sayfa: masaustu (1280) / telefon (390). Ek olarak "API kapali" durumu
 (API istekleri tarayicida kesilerek, backend durdurulmadan). Tarayici konsol hatalarini raporlar.
 """
 import sys
@@ -13,7 +13,6 @@ from playwright.sync_api import sync_playwright
 
 SAYFALAR = {"genel": "/", "kusaklar": "/kusaklar", "harita": "/harita", "senaryo": "/senaryo"}
 EKRANLAR = {"masaustu": {"width": 1280, "height": 900}, "telefon": {"width": 390, "height": 844}}
-TEMALAR = {"acik": "acik", "koyu": "koyu"}
 
 
 def main():
@@ -24,36 +23,34 @@ def main():
 
     with sync_playwright() as p:
         tarayici = p.chromium.launch()
-        for tema in TEMALAR:
-            for ekran_ad, boyut in EKRANLAR.items():
-                baglam = tarayici.new_context(viewport=boyut, device_scale_factor=1)
-                baglam.add_init_script(f"localStorage.setItem('kredi-riski-tema', '{tema}')")
-                sayfa = baglam.new_page()
-                sayfa.on("console", lambda m: m.type == "error" and hatalar.append(m.text))
-                sayfa.on("pageerror", lambda e: hatalar.append(str(e)))
-                for ad, yol in SAYFALAR.items():
-                    sayfa.goto(adres + yol, wait_until="networkidle")
-                    sayfa.wait_for_selector(".recharts-surface, .harita-kap svg, table", timeout=15_000)
-                    sayfa.wait_for_timeout(400)
-                    yol_png = cikti / f"{ad}_{tema}_{ekran_ad}.png"
-                    sayfa.screenshot(path=str(yol_png), full_page=True)
-                    print("kaydedildi:", yol_png.name)
-
-                # Kredi degerlendirme: ornek krediyle doldur, gonder, sonucu bekle
-                sayfa.goto(adres + "/kredi", wait_until="networkidle")
-                sayfa.get_by_role("button", name="Örnek kredi ile doldur").click()
-                sayfa.get_by_role("button", name="Değerlendir").click()
-                sayfa.wait_for_selector(".recharts-surface", timeout=20_000)
-                sayfa.evaluate("window.scrollTo(0, 0)")   # yapiskan menu tam sayfa goruntusunde ustte kalsin
+        for ekran_ad, boyut in EKRANLAR.items():
+            # Hareket azaltma: tam sayfa goruntude sabitlenen bolum normal akista, bloklar gorunur olsun
+            baglam = tarayici.new_context(viewport=boyut, device_scale_factor=1, reduced_motion="reduce")
+            sayfa = baglam.new_page()
+            sayfa.on("console", lambda m: m.type == "error" and hatalar.append(m.text))
+            sayfa.on("pageerror", lambda e: hatalar.append(str(e)))
+            for ad, yol in SAYFALAR.items():
+                sayfa.goto(adres + yol, wait_until="networkidle")
+                sayfa.wait_for_selector(".recharts-surface, .harita-kap svg, table", timeout=15_000)
                 sayfa.wait_for_timeout(400)
-                yol_png = cikti / f"kredi_{tema}_{ekran_ad}.png"
+                yol_png = cikti / f"{ad}_{ekran_ad}.png"
                 sayfa.screenshot(path=str(yol_png), full_page=True)
                 print("kaydedildi:", yol_png.name)
-                baglam.close()
+
+            # Kredi degerlendirme: ornek krediyle doldur, gonder, sonucu bekle
+            sayfa.goto(adres + "/kredi", wait_until="networkidle")
+            sayfa.get_by_role("button", name="Örnek kredi ile doldur").click()
+            sayfa.get_by_role("button", name="Değerlendir").click()
+            sayfa.wait_for_selector(".recharts-surface", timeout=20_000)
+            sayfa.evaluate("window.scrollTo(0, 0)")   # yapiskan menu tam sayfa goruntusunde ustte kalsin
+            sayfa.wait_for_timeout(400)
+            yol_png = cikti / f"kredi_{ekran_ad}.png"
+            sayfa.screenshot(path=str(yol_png), full_page=True)
+            print("kaydedildi:", yol_png.name)
+            baglam.close()
 
         # API kapali durumu: API'ye giden istekler kesilir
         baglam = tarayici.new_context(viewport=EKRANLAR["masaustu"])
-        baglam.add_init_script("localStorage.setItem('kredi-riski-tema', 'acik')")
         sayfa = baglam.new_page()
         sayfa.route("http://localhost:8000/**", lambda r: r.abort("connectionrefused"))
         sayfa.goto(adres + "/senaryo", wait_until="networkidle")
@@ -70,16 +67,14 @@ def main():
                     s.update(kredi_sayisi=None, batti_orani=None, gizli=True)
             route.fulfill(response=yanit, json=satirlar)
 
-        for tema in TEMALAR:
-            baglam = tarayici.new_context(viewport=EKRANLAR["masaustu"])
-            baglam.add_init_script(f"localStorage.setItem('kredi-riski-tema', '{tema}')")
-            sayfa = baglam.new_page()
-            sayfa.route("http://localhost:8000/states*", gizle)
-            sayfa.goto(adres + "/harita", wait_until="networkidle")
-            sayfa.wait_for_selector(".harita-kap svg")
-            sayfa.locator(".harita-kap").screenshot(path=str(cikti / f"desen_kontrolu_{tema}.png"))
-            print(f"kaydedildi: desen_kontrolu_{tema}.png (test: WY, MT, ND, VT gizli isaretlendi)")
-            baglam.close()
+        baglam = tarayici.new_context(viewport=EKRANLAR["masaustu"])
+        sayfa = baglam.new_page()
+        sayfa.route("http://localhost:8000/states*", gizle)
+        sayfa.goto(adres + "/harita", wait_until="networkidle")
+        sayfa.wait_for_selector(".harita-kap svg")
+        sayfa.locator(".harita-kap").screenshot(path=str(cikti / "desen_kontrolu.png"))
+        print("kaydedildi: desen_kontrolu.png (test: WY, MT, ND, VT gizli isaretlendi)")
+        baglam.close()
         tarayici.close()
 
     # Kesilen istekler bilerek hata uretir; onlar disindakiler sorun

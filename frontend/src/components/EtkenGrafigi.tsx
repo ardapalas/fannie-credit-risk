@@ -20,8 +20,7 @@ function useDarEkran(sinir = 640) {
 }
 
 /** En etkili ozellikler: yatay cubuk, sifirdan saga riski artiran, sola azaltan.
- *  Deger kategori etiketinde yazili (cubuk ucunda eksen etiketiyle cakismasin; acik temada azaltan
- *  renginin kontrasti 3:1 alti oldugu icin gorunur deger zorunlu). */
+ *  Deger kategori etiketinde yazili (cubuk ucunda eksen etiketiyle cakismasin). */
 export function EtkenGrafigi({ etkenler }: { etkenler: Etken[] }) {
   const r = useRenkler();
   const dar = useDarEkran();

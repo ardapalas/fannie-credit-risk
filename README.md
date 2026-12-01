@@ -12,7 +12,7 @@ Nihai model: kalibre LightGBM (etiket `model-v1`, dondurulmuş).
 
 | Genel bakış | Kuşaklar |
 |---|---|
-| ![Genel bakış: temel sayılar ve model karşılaştırma tablosu](docs/screenshots/genel-bakis.png) | ![Kuşaklar: kuşak bazında battı oranı ve birikimli eğriler](docs/screenshots/kusaklar.png) |
+| ![Genel bakış: 32 kuşağın birikimli batma eğrileri ve temel sayılar](docs/screenshots/genel-bakis.png) | ![Kuşaklar: kuşak bazında battı oranı ve birikimli eğriler](docs/screenshots/kusaklar.png) |
 | **Eyalet haritası** | **Senaryo analizi** |
 | ![Eyalet haritası: 2007 kredilerinin eyalet bazında battı oranı](docs/screenshots/eyalet-haritasi.png) | ![Senaryo analizi: makro şoklar altında birikimli batma ve erken kapanış](docs/screenshots/senaryo-analizi.png) |
 | **Kredi değerlendirme** | |
@@ -157,7 +157,7 @@ Testler bellek içi SQLite ve sentetik veriyle çalışır; gerçek veri gerekti
 
 `frontend/` klasöründe Vite + React + TypeScript. Grafikler Recharts, ABD haritası react-simple-maps +
 us-atlas (harita verisi npm paketinden, dış URL yok). Arayüz yalnızca API'nin toplulaştırılmış verisini
-gösterir; açık ve koyu tema, telefon genişliği desteklenir.
+gösterir; tek (açık) tema, telefon genişliği desteklenir.
 
 Gereken: Node.js (LTS) ve çalışan API (`docker compose up -d` ya da `uvicorn api.main:app`).
 
@@ -187,7 +187,7 @@ python -m playwright install chromium
 python frontend/scripts/ekran_goruntusu.py CIKTI_DIZINI   # API ve npm run dev çalışıyor olmalı
 ```
 
-Her sayfayı açık/koyu tema × masaüstü/telefon genişliğinde, ayrıca "API kapalı" durumunu çeker ve
+Her sayfayı masaüstü/telefon genişliğinde, ayrıca "API kapalı" durumunu çeker ve
 tarayıcı konsol hatalarını raporlar.
 
 ## Proje yapısı

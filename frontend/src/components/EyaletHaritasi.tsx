@@ -7,7 +7,7 @@ import { useRenkler } from "../tema/Tema";
 import { POSTA } from "./eyaletKodlari";
 
 /** Tum yillar icin SABIT esikler: yil degisince renk anlami degismez.
- *  5 sinif: 7 sinifla iki temada da --ordinal gecen bir rampa yok (renkler.ts). */
+ *  5 sinif: 7 sinifla --ordinal gecen bir rampa yok (renkler.ts). */
 export const ESIKLER = [0.02, 0.05, 0.1, 0.2];
 export const SINIF_ETIKETI = ["< %2", "%2–5", "%5–10", "%10–20", "≥ %20"];
 export const sinif = (oran: number) => ESIKLER.filter((e) => oran >= e).length;

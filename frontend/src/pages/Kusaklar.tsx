@@ -9,7 +9,7 @@ import { BOLUM_ADI } from "../bicim";
 import { useApi } from "../hooks/useApi";
 import { useRenkler } from "../tema/Tema";
 
-// 3: dort renkli hicbir palet iki temada tum ciftlerde ayirt edilebilir degil (renkler.ts)
+// 3: dort renkli hicbir palet tum ciftlerde ayirt edilebilir degil (renkler.ts)
 const EN_FAZLA = 3;
 /** Her kusak eklendiginde bostaki ilk renk yuvasini alir ve kaldirilana kadar korur
  *  (renk kusagi izler, secim sirasini degil -> biri kaldirilinca digerlerinin rengi kaymaz). */
