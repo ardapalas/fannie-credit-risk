@@ -1,4 +1,4 @@
 [tool.pytest.ini_options]
-# Proje kokunden `pytest` -> api paketi bulunur; testler sentetik veriyle calisir (gercek veri gerekmez)
-pythonpath = ["."]
-testpaths = ["api/tests"]
+# Proje kokunden `pytest` -> api paketi ve src/ scriptleri bulunur; testler sentetik veriyle calisir
+pythonpath = [".", "src/data", "src/model"]
+testpaths = ["api/tests", "tests"]

@@ -15,3 +15,9 @@ notlar.txt
 rapor.txt
 CLAUDE.md
 src/codes.md
+
+# Yerel arac ve tasarim notlari (commit edilmez)
+.claude/
+PRODUCT.md
+ui-ux.md
+skills-lock.json
