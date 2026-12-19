@@ -1,0 +1,107 @@
+/* Soru-cevap: sabit buton, panel, hata penceresi. Vurgu rengi sadece arayuz ogelerinde (tema kurali). */
+
+.gorunmez {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- buton ---------- */
+.ask-button {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.25rem 0 0.9rem;
+  border: 0; border-radius: 999px; background: var(--vurgu); color: var(--koyu);
+  font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(23, 22, 31, 0.18);
+  transition: background-color 0.2s;
+}
+.ask-button:hover { background: var(--vurgu-acik); }
+.ask-button[hidden] { display: none; }
+.ask-button-icon {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--koyu); color: #fff; font-family: var(--serif); font-size: 0.95rem;
+}
+.ask-button .donen { border-color: rgba(23, 22, 31, 0.3); border-top-color: var(--koyu); }
+
+/* ---------- panel ---------- */
+.ask-panel {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  width: 380px; max-width: calc(100vw - 48px); height: min(640px, calc(100vh - 112px));
+  display: flex; flex-direction: column;
+  background: var(--yuzey); border: 1px solid var(--cerceve); border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(23, 22, 31, 0.22);
+  animation: ask-in 0.28s var(--yavas) both;
+}
+@keyframes ask-in { from { opacity: 0; transform: translateY(12px); } }
+
+.ask-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.1rem; border-bottom: 1px solid var(--cizgi);
+}
+.ask-head h2 { margin: 0; font-size: 1.3rem; }
+.ask-close {
+  width: 38px; height: 38px; border: 0; border-radius: 6px; background: transparent; color: var(--ikincil);
+  font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.ask-close:hover { background: var(--yuzey-2); color: var(--murekkep); }
+
+.ask-list {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 0.65rem; padding: 1rem;
+}
+.ask-empty p { color: var(--ikincil); font-size: 0.9rem; }
+.ask-examples { display: grid; gap: 0.4rem; }
+.ask-examples .dugme { text-align: left; white-space: normal; line-height: 1.35; padding: 0.55rem 0.75rem; }
+.ask-examples .dugme:disabled { opacity: 0.6; cursor: wait; }
+
+.ask-msg {
+  max-width: 92%; padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.92rem; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ask-user { align-self: flex-end; background: var(--yuzey-2); color: var(--murekkep); }
+.ask-assistant { align-self: flex-start; background: #fff; border: 1px solid var(--cizgi); }
+.ask-failed { background: var(--hata-zemin); border-color: var(--hata); }
+.ask-msg:has(.ask-sources[open]) { max-width: 100%; } /* kaynak tablosu acikken tam genislik */
+.ask-loading { display: flex; align-items: center; gap: 0.6rem; color: var(--ikincil); }
+.ask-link { display: block; margin-top: 0.5rem; font-weight: 500; }
+
+.ask-sources { margin-top: 0.55rem; white-space: normal; }
+.ask-sources summary { cursor: pointer; font-family: var(--mono); font-size: 0.78rem; color: var(--vurgu-metin); }
+.ask-source { margin-top: 0.6rem; }
+.ask-source-title { margin: 0 0 0.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--ikincil); }
+.ask-source-title span { color: var(--soluk); }
+.ask-source table { font-size: 0.75rem; }
+.ask-source th, .ask-source td { padding: 0.3rem 0.45rem; }
+.ask-source td.sayi { font-size: 0.74rem; }
+
+/* ---------- form ---------- */
+.ask-form { border-top: 1px solid var(--cizgi); padding: 0.75rem 1rem 0.6rem; display: grid; gap: 0.5rem; }
+.ask-form textarea {
+  width: 100%; resize: none; font: inherit; font-size: 0.95rem; color: var(--murekkep);
+  background: #fff; border: 1px solid var(--cerceve); border-radius: 6px; padding: 0.55rem 0.7rem;
+}
+.ask-form textarea:disabled { opacity: 0.6; cursor: wait; }
+.ask-form-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ask-form .dugme-birincil { padding: 0.45rem 1.2rem; }
+.ask-form .dugme-birincil:disabled { opacity: 0.6; cursor: not-allowed; }
+.ask-note { margin: 0; font-size: 0.75rem; color: var(--soluk); }
+
+/* ---------- hata penceresi ---------- */
+.error-popup-overlay {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: rgba(23, 22, 31, 0.45);
+}
+.error-popup {
+  width: 100%; max-width: 420px; padding: 1.5rem; border-radius: 12px; background: var(--yuzey);
+  border-top: 4px solid var(--hata); box-shadow: 0 18px 48px rgba(23, 22, 31, 0.3);
+  animation: ask-in 0.2s var(--yavas) both;
+}
+.error-popup h2 { font-family: var(--sans); font-size: 1.1rem; font-weight: 600; color: var(--hata); }
+.error-popup code { font-family: var(--mono); font-size: 0.9em; background: var(--yuzey-2); padding: 0.05rem 0.35rem; border-radius: 4px; }
+
+/* ---------- dar ekran: panel tam ekran (tema.css'teki 640px kirilimi) ---------- */
+@media (max-width: 640px) {
+  .ask-button { right: 16px; bottom: 16px; }
+  .ask-panel {
+    inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh;
+    border: 0; border-radius: 0; box-shadow: none;
+  }
+  .ask-form textarea { font-size: 16px; } /* iOS'ta odaklanınca yakınlaştırmasın */
+}

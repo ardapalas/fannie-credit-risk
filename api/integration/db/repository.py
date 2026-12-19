@@ -1,5 +1,7 @@
 """Veritabani okuma (repository'ler). ORM satirlarini domain nesnelerine cevirir.
 Sadece okur; yazma export scriptlerinin isi."""
+from datetime import date
+
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -91,6 +93,13 @@ class MakroDeposu:
         return pd.DataFrame([{"ay": pd.Timestamp(r.ay), "property_state": r.eyalet,
                               "issizlik_eyalet": r.issizlik_eyalet, "hpi_eyalet": r.hpi_eyalet,
                               "faiz_30y": r.faiz_30y, "issizlik_abd": r.issizlik_abd} for r in satirlar])
+
+    def donem(self, eyalet: str, ilk: date, son: date) -> list[dict]:
+        """Bir eyaletin [ilk, son] aylarindaki makro degerleri (POST /ask macro_series araci)."""
+        q = (select(MakroAylik).where(MakroAylik.eyalet == eyalet, MakroAylik.ay >= ilk, MakroAylik.ay <= son)
+             .order_by(MakroAylik.ay))
+        return [{"ay": r.ay.strftime("%Y-%m"), "issizlik_eyalet": r.issizlik_eyalet, "hpi_eyalet": r.hpi_eyalet,
+                 "faiz_30y": r.faiz_30y, "issizlik_abd": r.issizlik_abd} for r in self.oturum.scalars(q)]
 
 
 class DagilimDeposu:

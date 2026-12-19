@@ -1,6 +1,8 @@
 // API endpoint'leri: tum fetch islemleri buradan gecer.
 import { apiGet, apiPost } from "./client";
 import type {
+  AskRequest,
+  AskResponse,
   DegerlendirmeSonucu,
   EyaletOzeti,
   KrediGirdisi,
@@ -36,4 +38,7 @@ export const api = {
 
   krediDegerlendir: (girdi: KrediGirdisi, signal?: AbortSignal) =>
     apiPost<DegerlendirmeSonucu>("/loans/evaluate", girdi, signal),
+
+  /** LLM birkac tur arac cagirabilir: zaman asimi 90 sn (digerleri 15 sn) */
+  ask: (istek: AskRequest, signal?: AbortSignal) => apiPost<AskResponse>("/ask", istek, signal, 90_000),
 };

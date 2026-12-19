@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from api.integration.db.repository import (DagilimDeposu, EyaletDeposu, KusakDeposu, MakroDeposu,
                                            MetrikDeposu, SaglikDeposu, SenaryoDeposu, VintageDeposu)
 from api.integration.db.session import oturum_al
+from api.service.ask_service import AskService
+from api.service.ask_tools import AskTools
 from api.service.kredi_servisi import DegerlendirmeServisi
 from api.service.servisler import (EyaletServisi, KusakServisi, MetrikServisi, SaglikServisi,
                                    SenaryoServisi, VintageServisi)
@@ -42,3 +44,14 @@ def saglik_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli))
 
 def degerlendirme_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli)) -> DegerlendirmeServisi:
     return DegerlendirmeServisi(model, MakroDeposu(o), DagilimDeposu(o))
+
+
+def llm_client(request: Request):
+    """Acilista BIR KEZ kurulan OpenAI istemcisi (anahtar yoksa None). Testlerde sahte istemciyle degistirilir."""
+    return getattr(request.app.state, "llm_client", None)
+
+
+def ask_service(o: Session = Depends(oturum_al), llm=Depends(llm_client)) -> AskService:
+    tools = AskTools(KusakServisi(KusakDeposu(o)), EyaletServisi(EyaletDeposu(o)), VintageServisi(VintageDeposu(o)),
+                     MetrikServisi(MetrikDeposu(o)), SenaryoServisi(SenaryoDeposu(o)), MakroDeposu(o))
+    return AskService(llm, tools)

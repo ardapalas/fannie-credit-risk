@@ -8,6 +8,8 @@ import os
 # api modulleri ice aktarilmadan ONCE ayarlanmali (motor ve ayarlar ice aktarmada olusturuluyor).
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["MODEL_DIZINI"] = os.path.join(os.path.dirname(__file__), "_model_yok")
+# Gercek OpenAI anahtari testlere karismasin: LLM her zaman sahte istemci (test_ask.py).
+os.environ["OPENAI_API_KEY"] = ""
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402

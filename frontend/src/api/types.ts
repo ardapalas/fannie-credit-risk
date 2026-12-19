@@ -152,3 +152,29 @@ export interface SecenekYaniti {
   ornek_kredi: KrediGirdisi;
   not: string;
 }
+
+// POST /ask: api/schemas/ask.py ile birebir ayni.
+export type AskCategory = "data" | "loan" | "off_topic" | "no_data";
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AskRequest {
+  question: string; // 1-500 karakter
+  history: ChatMessage[]; // en fazla son 6 mesaj
+}
+
+export interface AskSource {
+  tool: string;
+  args: Record<string, unknown>;
+  rows: Record<string, string | number | boolean | null>[];
+}
+
+export interface AskResponse {
+  category: AskCategory;
+  answer: string;
+  sources: AskSource[];
+  link: string | null;
+}

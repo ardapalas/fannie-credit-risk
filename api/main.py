@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import ayarlari_al
-from api.rest import kredi, okuma
+from api.rest import ask, kredi, okuma
 
 log = logging.getLogger("uvicorn.error")
 
@@ -45,9 +45,20 @@ def _modeli_yukle():
     return model
 
 
+def _build_llm_client():
+    """OpenAI istemcisini BIR KEZ kurar; anahtar yoksa None (POST /ask 503 doner, digerleri calisir)."""
+    ayarlar = ayarlari_al()
+    if not ayarlar.openai_api_key:
+        log.warning("OPENAI_API_KEY tanimli degil: POST /ask 503 donecek")
+        return None
+    from api.integration.llm.client import OpenAiClient
+    return OpenAiClient(ayarlar.openai_api_key, ayarlar.llm_model, ayarlar.llm_timeout)
+
+
 @asynccontextmanager
 async def omur(uygulama: FastAPI):
     uygulama.state.kredi_modeli = _modeli_yukle()
+    uygulama.state.llm_client = _build_llm_client()
     yield
 
 
@@ -60,3 +71,4 @@ app.add_middleware(
 )
 app.include_router(okuma.router)
 app.include_router(kredi.router)
+app.include_router(ask.router)

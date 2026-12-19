@@ -8,6 +8,7 @@ export class ApiHatasi extends Error {
     message: string,
     readonly tur: "baglanti" | "zaman_asimi" | "sunucu" | "istek",
     readonly durum?: number,
+    readonly kod?: string, // API'nin detail.code alani (or. POST /ask: llm_not_configured)
   ) {
     super(message);
     this.name = "ApiHatasi";
@@ -24,17 +25,24 @@ export async function apiGet<T>(yol: string, parametreler?: Parametreler, signal
   return istek<T>(url, { headers: { Accept: "application/json" } }, signal);
 }
 
-export async function apiPost<T>(yol: string, govde: unknown, signal?: AbortSignal): Promise<T> {
+export async function apiPost<T>(
+  yol: string,
+  govde: unknown,
+  signal?: AbortSignal,
+  zamanAsimiMs = ZAMAN_ASIMI_MS,
+): Promise<T> {
   return istek<T>(
     new URL(API_URL + yol),
     { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(govde) },
     signal,
+    zamanAsimiMs,
   );
 }
 
-/** 422 ayrintisi: FastAPI dogrulama listesi ya da duz metin -> okunabilir satirlar */
+/** 422 ayrintisi: FastAPI dogrulama listesi ya da duz metin; {code, message} -> message */
 function ayrintiMetni(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) return String(detail.message);
   if (Array.isArray(detail)) {
     return detail
       .map((d) => {
@@ -46,8 +54,8 @@ function ayrintiMetni(detail: unknown): string {
   return "";
 }
 
-async function istek<T>(url: URL, ayar: RequestInit, signal?: AbortSignal): Promise<T> {
-  const zamanAsimi = AbortSignal.timeout(ZAMAN_ASIMI_MS);
+async function istek<T>(url: URL, ayar: RequestInit, signal?: AbortSignal, zamanAsimiMs = ZAMAN_ASIMI_MS): Promise<T> {
+  const zamanAsimi = AbortSignal.timeout(zamanAsimiMs);
   const birlesik = signal ? AbortSignal.any([signal, zamanAsimi]) : zamanAsimi;
 
   let yanit: Response;
@@ -56,7 +64,7 @@ async function istek<T>(url: URL, ayar: RequestInit, signal?: AbortSignal): Prom
   } catch (e) {
     if (signal?.aborted) throw e; // bilesen kapandi: sessizce iptal
     if (zamanAsimi.aborted) {
-      throw new ApiHatasi(`API ${ZAMAN_ASIMI_MS / 1000} saniye içinde yanıt vermedi (${API_URL}).`, "zaman_asimi");
+      throw new ApiHatasi(`API ${zamanAsimiMs / 1000} saniye içinde yanıt vermedi (${API_URL}).`, "zaman_asimi");
     }
     // Nasil baslatilacagi arayuzde (HataKutusu) gosterilir; burada sadece ne oldugu
     throw new ApiHatasi(`Sunucu yanıt vermiyor: ${API_URL}`, "baglanti");
@@ -64,14 +72,16 @@ async function istek<T>(url: URL, ayar: RequestInit, signal?: AbortSignal): Prom
 
   if (!yanit.ok) {
     let ayrinti = "";
+    let kod: string | undefined;
     try {
       const govde = await yanit.json();
       ayrinti = ayrintiMetni(govde?.detail);
+      if (typeof govde?.detail?.code === "string") kod = govde.detail.code;
     } catch {
       /* govde JSON degil */
     }
     const tur = yanit.status >= 500 ? "sunucu" : "istek";
-    throw new ApiHatasi(`API hatası (${yanit.status})${ayrinti ? `: ${ayrinti}` : ""}`, tur, yanit.status);
+    throw new ApiHatasi(`API hatası (${yanit.status})${ayrinti ? `: ${ayrinti}` : ""}`, tur, yanit.status, kod);
   }
   return (await yanit.json()) as T;
 }

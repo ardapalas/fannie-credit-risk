@@ -17,6 +17,10 @@ class Ayarlar(BaseSettings):
     database_url: str = f"sqlite:///{(KOK / 'data' / 'api.db').as_posix()}"
     model_dizini: Path = KOK / "models"           # dondurulmus modeller (Docker: salt okunur volume)
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
+    # Soru-cevap (POST /ask). Anahtar yoksa /ask 503 doner, diger endpoint'ler calisir.
+    openai_api_key: str = ""
+    llm_model: str = "gpt-6.1-terra"
+    llm_timeout: float = 30.0                     # saniye, tek OpenAI cagrisi icin
 
 
 @lru_cache

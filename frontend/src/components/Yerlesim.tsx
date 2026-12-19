@@ -1,6 +1,8 @@
 import { Suspense, useLayoutEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Yukleniyor } from "./Durum";
+import { AskButton } from "./ask/AskButton";
+import { AskErrorPopup, AskPanel } from "./ask/AskPanel";
 
 const SAYFALAR = [
   { yol: "/", ad: "Genel bakış" },
@@ -60,6 +62,10 @@ export function Yerlesim() {
           </nav>
         </div>
       </footer>
+      {/* Soru-cevap: her sayfada sabit buton + panel; LLM hatasinda popup */}
+      <AskButton />
+      <AskPanel />
+      <AskErrorPopup />
     </div>
   );
 }
