@@ -76,5 +76,7 @@ class Saglik(Sema):
     veritabani: bool = Field(description="Veritabani baglantisi calisiyor mu", examples=[True])
     model_yuklendi: bool = Field(description="Dondurulmus kredi modeli yuklendi mi (POST /loans/evaluate)",
                                  examples=[True])
+    llm_hazir: bool = Field(description="OpenAI istemcisi kuruldu mu (OPENAI_API_KEY tanımlı): POST /ask ve "
+                                        "POST /loans/explain. Anahtarın geçerliliği denenmez.", examples=[True])
     senaryo_sayisi: int = Field(description="Veritabaninda hesaplanmis senaryo sayisi", examples=[48])
     senaryo_izgara_boyutu: int = Field(examples=[48])

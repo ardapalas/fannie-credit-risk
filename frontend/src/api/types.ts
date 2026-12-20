@@ -8,6 +8,7 @@ export type Seri = "gercek" | "lgbm";
 export interface Saglik {
   durum: string;
   veritabani: boolean;
+  llm_hazir: boolean; // OPENAI_API_KEY tanimli mi (POST /ask, POST /loans/explain)
   senaryo_sayisi: number;
   senaryo_izgara_boyutu: number;
 }

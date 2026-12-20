@@ -4,8 +4,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.domain import kredi as k
+from api.domain.explain import ReferenceUnavailable
+from api.domain.llm import LlmError
+from api.schemas.explain import ExplainResponse
 from api.schemas.kredi import DegerlendirmeSonucu, KrediGirdisi, SecenekYaniti
-from api.service.bagimliliklar import degerlendirme_servisi
+from api.service.bagimliliklar import degerlendirme_servisi, explain_service
+from api.service.explain_service import ExplainService
 from api.service.kredi_servisi import DegerlendirmeServisi, GecersizGirdi, ModelYuklenmedi
 
 router = APIRouter(prefix="/loans", tags=["kredi değerlendirme"])
@@ -59,3 +63,39 @@ def options(servis: Annotated[DegerlendirmeServisi, Depends(degerlendirme_servis
         "ornek_kredi": ORNEK_KREDI,
         "not": k.PROTOTIP_NOTU,
     }
+
+
+_ERROR_SCHEMA = {"content": {"application/json": {"example": {
+    "detail": {"code": "llm_not_configured", "message": "Sunucuda OPENAI_API_KEY tanımlı değil."}}}}}
+
+
+@router.post("/explain", response_model=ExplainResponse,
+             summary="Kredi için LLM ile kısa risk notu (sayılar ve etkenler otomatik doğrulanır)",
+             description="İstek gövdesi POST /loans/evaluate ile aynı. Kredi aynı servisle değerlendirilir; LLM'e "
+                         "yalnızca bu kredinin sonucu, ilk 5 SHAP etkeni (24. ay, işaretiyle), senaryo ve toplu "
+                         "referans (2005–2012 kuşaklarının ilk 36 aydaki ağırlıklı ortalama batma oranı) gider. "
+                         "Tüm sayılar Python'da hesaplanır. Metindeki her sayı ve etken doğrulanır; doğrulama "
+                         "başarısızsa metin yine döner, 'dogrulama' bunu gösterir. Kredi ve not saklanmaz. "
+                         + k.PROTOTIP_NOTU,
+             responses={422: {"description": "Geçersiz girdi"},
+                        429: {"description": "Hız sınırı (llm_rate_limited)", **_ERROR_SCHEMA},
+                        502: {"description": "LLM kullanılabilir cevap vermedi (llm_no_answer)", **_ERROR_SCHEMA},
+                        503: {"description": "Model yüklenmedi, referans yok (reference_unavailable) veya LLM "
+                                             "kullanılamıyor (llm_not_configured / llm_auth_failed / "
+                                             "llm_unreachable / llm_error)", **_ERROR_SCHEMA}})
+def explain(girdi: KrediGirdisi, servis: Annotated[ExplainService, Depends(explain_service)]):
+    try:
+        r = servis.explain(girdi.model_dump())
+    except GecersizGirdi as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except ModelYuklenmedi as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except ReferenceUnavailable as e:
+        raise HTTPException(status_code=503, detail={"code": e.code, "message": e.message}) from e
+    except LlmError as e:
+        raise HTTPException(status_code=e.status, detail={"code": e.code, "message": e.message}) from e
+    v = r.verification
+    return {"metin": r.text,
+            "etkenler": [{"ozellik_kodu": c.code, "yon": c.direction} for c in r.claims],
+            "dogrulama": {"sayilar_gecti": v.numbers.passed, "etkenler_gecti": v.factors.passed,
+                          "kapsama": v.coverage, "hatalar": list(v.errors)}}

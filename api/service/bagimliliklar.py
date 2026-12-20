@@ -8,6 +8,7 @@ from api.integration.db.repository import (DagilimDeposu, EyaletDeposu, KusakDep
 from api.integration.db.session import oturum_al
 from api.service.ask_service import AskService
 from api.service.ask_tools import AskTools
+from api.service.explain_service import ExplainService, PortfolioReference
 from api.service.kredi_servisi import DegerlendirmeServisi
 from api.service.servisler import (EyaletServisi, KusakServisi, MetrikServisi, SaglikServisi,
                                    SenaryoServisi, VintageServisi)
@@ -38,10 +39,6 @@ def kredi_modeli(request: Request):
     return getattr(request.app.state, "kredi_modeli", None)
 
 
-def saglik_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli)) -> SaglikServisi:
-    return SaglikServisi(SaglikDeposu(o), SenaryoDeposu(o), model_yuklendi=model is not None)
-
-
 def degerlendirme_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli)) -> DegerlendirmeServisi:
     return DegerlendirmeServisi(model, MakroDeposu(o), DagilimDeposu(o))
 
@@ -55,3 +52,19 @@ def ask_service(o: Session = Depends(oturum_al), llm=Depends(llm_client)) -> Ask
     tools = AskTools(KusakServisi(KusakDeposu(o)), EyaletServisi(EyaletDeposu(o)), VintageServisi(VintageDeposu(o)),
                      MetrikServisi(MetrikDeposu(o)), SenaryoServisi(SenaryoDeposu(o)), MakroDeposu(o))
     return AskService(llm, tools)
+
+
+def saglik_servisi(o: Session = Depends(oturum_al), model=Depends(kredi_modeli),
+                   llm=Depends(llm_client)) -> SaglikServisi:
+    return SaglikServisi(SaglikDeposu(o), SenaryoDeposu(o), model_yuklendi=model is not None,
+                         llm_ready=llm is not None)
+
+
+def portfolio_reference(o: Session = Depends(oturum_al)) -> PortfolioReference:
+    """Risk notunun toplu referans değeri. Testlerde sabit değerle değiştirilir."""
+    return PortfolioReference(VintageDeposu(o), KusakDeposu(o))
+
+
+def explain_service(llm=Depends(llm_client), evaluation: DegerlendirmeServisi = Depends(degerlendirme_servisi),
+                    reference: PortfolioReference = Depends(portfolio_reference)) -> ExplainService:
+    return ExplainService(llm, evaluation, reference)

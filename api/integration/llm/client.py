@@ -1,8 +1,9 @@
 """OpenAI (Responses API) istemcisi. Projede OpenAI'ye dokunan TEK dosya: sağlayıcı değişirse
-sadece bu dosya değişir. Servis katmanı yalnızca classify / conversation / Turn / ToolCall görür.
+sadece bu dosya değişir. Servis katmanı yalnızca classify / conversation / parse / text / Turn / ToolCall görür.
 
 Kalıp OpenAI dokümanındaki gibi (developers.openai.com, function calling + structured outputs):
 - classify: responses.parse(text_format=PydanticModel) -> response.output_parsed
+- parse: aynı kalıbın genel hali (risk notu: çağrı başına üretilen enum'lu şema); text: serbest metin
 - araç döngüsü: responses.create(tools=...) -> 'function_call' öğeleri -> 'function_call_output' eklenir;
   tüm geçmiş her çağrıda yeniden gönderilir (previous_response_id kullanılmaz, sunucuda durum yok).
   response.output geçmişe olduğu gibi eklenir: reasoning öğeleri de geri gider (doküman şartı).
@@ -16,7 +17,8 @@ from dataclasses import dataclass, field
 import openai
 from pydantic import BaseModel, ConfigDict
 
-from api.domain.ask import Category, LlmAuthFailed, LlmError, LlmRateLimited, LlmUnreachable
+from api.domain.ask import Category
+from api.domain.llm import LlmAuthFailed, LlmError, LlmRateLimited, LlmUnreachable
 
 log = logging.getLogger("uvicorn.error")
 
@@ -114,3 +116,20 @@ class OpenAiClient:
 
     def conversation(self, instructions: str, messages: list[dict]) -> Conversation:
         return Conversation(self, instructions, messages)
+
+    def parse(self, instructions: str, messages: list[dict], text_format: type[BaseModel]) -> BaseModel | None:
+        """Yapılandırılmış çıktı (strict şema: Pydantic modelinden). Ret veya yarım cevapta None."""
+        with _translate_errors():
+            response = self.sdk.responses.parse(model=self.model, instructions=instructions, input=messages,
+                                                text_format=text_format)
+        if _refused(response) or response.status == "incomplete":
+            return None
+        return response.output_parsed
+
+    def text(self, instructions: str, messages: list[dict]) -> str | None:
+        """Serbest metin cevap. Ret, yarım veya boş cevapta None."""
+        with _translate_errors():
+            response = self.sdk.responses.create(model=self.model, instructions=instructions, input=messages)
+        if _refused(response) or response.status == "incomplete":
+            return None
+        return (response.output_text or "").strip() or None

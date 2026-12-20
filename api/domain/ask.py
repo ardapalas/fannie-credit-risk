@@ -8,6 +8,9 @@ from enum import Enum
 
 from api.domain import izgara
 from api.domain.kredi import EYALETLER
+# LLM hataları ortak modülde; Sor kodu ve testleri ask.LlmError vb. adlarla kullanmaya devam eder.
+from api.domain.llm import (LlmAuthFailed, LlmError, LlmNotConfigured, LlmRateLimited,  # noqa: F401
+                            LlmUnreachable)
 
 
 class Category(str, Enum):
@@ -122,31 +125,3 @@ TOOLS = [
 ]
 
 STATES = frozenset(EYALETLER)
-
-
-class LlmError(Exception):
-    """LLM'e ulaşılamadığında; rest katmanı status + code ile HTTP hatasına çevirir (arayüzde ErrorPopup)."""
-    status = 503
-    code = "llm_error"
-    message = "Soru-cevap servisi şu an kullanılamıyor."
-
-
-class LlmNotConfigured(LlmError):
-    code = "llm_not_configured"
-    message = "Sunucuda OPENAI_API_KEY tanımlı olmadığı için soru-cevap servisi çalışmıyor."
-
-
-class LlmAuthFailed(LlmError):
-    code = "llm_auth_failed"
-    message = "OpenAI, sunucudaki OPENAI_API_KEY anahtarını kabul etmedi."
-
-
-class LlmUnreachable(LlmError):
-    code = "llm_unreachable"
-    message = "Soru-cevap servisine (OpenAI) ulaşılamıyor; bağlantıyı kontrol edip tekrar deneyin."
-
-
-class LlmRateLimited(LlmError):
-    status = 429
-    code = "llm_rate_limited"
-    message = "Çok fazla istek gönderildi; biraz bekleyip tekrar deneyin."

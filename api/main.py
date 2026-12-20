@@ -46,10 +46,10 @@ def _modeli_yukle():
 
 
 def _build_llm_client():
-    """OpenAI istemcisini BIR KEZ kurar; anahtar yoksa None (POST /ask 503 doner, digerleri calisir)."""
+    """OpenAI istemcisini BIR KEZ kurar; anahtar yoksa None (/ask ve /loans/explain 503 doner, digerleri calisir)."""
     ayarlar = ayarlari_al()
     if not ayarlar.openai_api_key:
-        log.warning("OPENAI_API_KEY tanimli degil: POST /ask 503 donecek")
+        log.warning("OPENAI_API_KEY tanimli degil: POST /ask ve POST /loans/explain 503 donecek")
         return None
     from api.integration.llm.client import OpenAiClient
     return OpenAiClient(ayarlar.openai_api_key, ayarlar.llm_model, ayarlar.llm_timeout)
