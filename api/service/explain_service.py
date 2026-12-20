@@ -78,9 +78,11 @@ class ExplainService:
             if text is None:
                 raise LlmNoAnswer()
             claims = factors_from_text(text, k.OZELLIK_ADI)
-        result = verify(text, claims, package.allowed, package.top, x.TOP_K, x.COVERAGE_N)
-        log.info("explain: mod=%s sayilar=%d/%d etkenler=%d/%d kapsama=%d/%d sure=%.1fs",
+        result = verify(text, claims, package.allowed, package.top, x.TOP_K, x.COVERAGE_N,
+                        required_phrases=(package.comparison,))
+        log.info("explain: mod=%s sayilar=%d/%d etkenler=%d/%d kapsama=%d/%d kiyas=%s sure=%.1fs",
                  "kisitli" if constrained else "kisitsiz", result.numbers.matched, result.numbers.total,
                  result.factors.correct, result.factors.total, result.coverage, result.coverage_of,
+                 result.phrases_passed,
                  time.perf_counter() - started)
         return ExplainResult(text, claims, result, package)

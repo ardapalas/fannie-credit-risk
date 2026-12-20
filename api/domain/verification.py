@@ -100,10 +100,15 @@ class VerificationResult:
     coverage: int               # ilk n etkenden anılan sayısı
     coverage_of: int            # n
     errors: tuple[str, ...] = field(default=())
+    missing_phrases: tuple[str, ...] = field(default=())   # birebir geçmesi gerekip geçmeyen cümleler
+
+    @property
+    def phrases_passed(self) -> bool:
+        return not self.missing_phrases
 
     @property
     def passed(self) -> bool:
-        return self.numbers.passed and self.factors.passed
+        return self.numbers.passed and self.factors.passed and self.phrases_passed
 
 
 # --- sayılar ------------------------------------------------------------------------------------
@@ -218,12 +223,23 @@ def coverage(claims: Iterable[FactorClaim], top: list[Factor], n: int = 3) -> in
     return sum(f.code in said for f in top[:n])
 
 
+def contains_phrase(text: str, phrase: str) -> bool:
+    """Cümle metinde BİREBİR geçiyor mu. Yalnız boşluk farkı (satır sonu, çift boşluk, NBSP) ve cümle sonundaki
+    nokta tolere edilir; harf, sayı, tire ve noktalama aynı olmalı."""
+    def norm(t: str) -> str:
+        return " ".join(t.split())
+    return norm(phrase).rstrip(".") in norm(text)
+
+
 def verify(text: str, claims: list[FactorClaim], allowed: list[NumberMention], top: list[Factor],
-           k: int, coverage_n: int = 3) -> VerificationResult:
+           k: int, coverage_n: int = 3, required_phrases: tuple[str, ...] = ()) -> VerificationResult:
     numbers = check_numbers(text, allowed)
     factors = check_factors(claims, top, k)
-    errors = tuple(f"Doğrulanamayan sayı: {u}" for u in numbers.unmatched) + factors.errors
-    return VerificationResult(numbers, factors, coverage(claims, top, coverage_n), min(coverage_n, len(top)), errors)
+    missing = tuple(p for p in required_phrases if not contains_phrase(text, p))
+    errors = (tuple(f"Doğrulanamayan sayı: {u}" for u in numbers.unmatched) + factors.errors
+              + tuple(f"Cümle metinde birebir yok: {p}" for p in missing))
+    return VerificationResult(numbers, factors, coverage(claims, top, coverage_n), min(coverage_n, len(top)), errors,
+                              missing)
 
 
 # --- serbest metinden etken çıkarma (sezgisel) --------------------------------------------------

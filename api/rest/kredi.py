@@ -98,4 +98,4 @@ def explain(girdi: KrediGirdisi, servis: Annotated[ExplainService, Depends(expla
     return {"metin": r.text,
             "etkenler": [{"ozellik_kodu": c.code, "yon": c.direction} for c in r.claims],
             "dogrulama": {"sayilar_gecti": v.numbers.passed, "etkenler_gecti": v.factors.passed,
-                          "kapsama": v.coverage, "hatalar": list(v.errors)}}
+                          "kapsama": v.coverage, "kiyas_gecti": v.phrases_passed, "hatalar": list(v.errors)}}

@@ -13,7 +13,10 @@ class Verification(BaseModel):
     sayilar_gecti: bool = Field(description="Metindeki her sayı verilen sayılardan biriyle eşleşti mi")
     etkenler_gecti: bool = Field(description="Her etken ilk 5 içinde ve yönü SHAP işaretiyle aynı mı")
     kapsama: int = Field(description="İlk 3 etkenden kaçı anıldı (0-3)", examples=[3])
-    hatalar: list[str] = Field(description="Doğrulanamayan sayılar ve etken hataları; boşsa doğrulandı")
+    kiyas_gecti: bool = Field(description="Python'un ürettiği kıyas cümlesi (şoklu senaryo ibaresi dahil) metinde "
+                                          "birebir geçiyor mu")
+    hatalar: list[str] = Field(description="Doğrulanamayan sayılar, etken hataları ve eksik kıyas cümlesi; "
+                                           "boşsa doğrulandı")
 
 
 class ExplainResponse(BaseModel):
