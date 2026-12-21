@@ -89,7 +89,7 @@ def format_ratio(r: float) -> str:
 def comparison_sentence(ratio: float, reference: float, shocked: bool) -> str:
     """Kıyas cümlesinin TAMAMI Python'da kurulur; LLM aynen kopyalar, doğrulayıcı birebir arar (kiyas_gecti).
     Referans şoksuz tarihsel ortalama olduğundan şoklu senaryoda bu cümlede açıkça yazılır:
-    'Bu oran, şoklu senaryoda, 2005–2012 kuşaklarının ilk 36 aydaki ortalamasının (%2,5) 20,7 katıdır.'"""
+    'Bu oran, şoklu senaryoda, 2005–2012 kuşaklarının ilk 36 aydaki ortalamasının (%2,54) 20,7 katıdır.'"""
     scenario = "şoklu senaryoda, " if shocked else ""
     return (f"Bu oran, {scenario}{REFERENCE_GENITIVE} ({format_percent(reference, REFERENCE_DECIMALS)}) "
             f"{format_ratio(ratio)} katıdır.")

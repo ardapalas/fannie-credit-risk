@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api/endpoints";
 import type { DegerlendirmeSonucu, KrediGirdisi, SecenekYaniti } from "../api/types";
 import { HataKutusu, VeriDurumu, Yukleniyor } from "../components/Durum";
 import { EtkenGrafigi } from "../components/EtkenGrafigi";
+import { RiskNote } from "../components/RiskNote";
 import { SenaryoGrafigi } from "../components/SenaryoGrafigi";
 import { StatKart } from "../components/StatKart";
 import { yuzde } from "../bicim";
@@ -71,6 +72,12 @@ function formdanGirdi(f: Form): KrediGirdisi {
   return g as unknown as KrediGirdisi;
 }
 
+/** Iki girdi ayni mi (anahtar sirasindan bagimsiz): risk notunun "guncel degil" isareti icin */
+function sameLoan(a: KrediGirdisi, b: KrediGirdisi): boolean {
+  const keys = Object.keys(a) as (keyof KrediGirdisi)[];
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
+
 export function KrediDegerlendirme() {
   const secenekler = useApi((s) => api.krediSecenekleri(s), "kredi-secenekleri");
   return (
@@ -90,6 +97,8 @@ export function KrediDegerlendirme() {
 function Degerlendirici({ s }: { s: SecenekYaniti }) {
   const [form, setForm] = useState<Form>(() => bosForm(s));
   const [sonuc, setSonuc] = useState<DegerlendirmeSonucu>();
+  // Ekrandaki sonucun girdisi (risk notu bununla istenir) ve sonucun sirasi (yeni sonuc -> not sifirlanir)
+  const [shown, setShown] = useState<{ loan: KrediGirdisi; id: number }>();
   const [hata, setHata] = useState<Error>();
   const [yukleniyor, setYukleniyor] = useState(false);
   const degistir = (ad: keyof KrediGirdisi, v: string) => setForm((f) => ({ ...f, [ad]: v }));
@@ -102,7 +111,9 @@ function Degerlendirici({ s }: { s: SecenekYaniti }) {
     setYukleniyor(true);
     setHata(undefined);
     try {
-      setSonuc(await api.krediDegerlendir(formdanGirdi(form)));
+      const loan = formdanGirdi(form);
+      setSonuc(await api.krediDegerlendir(loan));
+      setShown((p) => ({ loan, id: (p?.id ?? 0) + 1 }));
     } catch (err) {
       setHata(err instanceof Error ? err : new Error(String(err)));
     } finally {
@@ -176,12 +187,19 @@ function Degerlendirici({ s }: { s: SecenekYaniti }) {
 
       {yukleniyor && !sonuc && <Yukleniyor metin="Model çalışıyor…" />}
       {hata && <div style={{ marginTop: "1rem" }}><HataKutusu hata={hata} /></div>}
-      {sonuc && <Sonuc s={sonuc} />}
+      {sonuc && shown && (
+        <Sonuc
+          s={sonuc}
+          riskNote={
+            <RiskNote key={shown.id} loan={shown.loan} stale={!sameLoan(formdanGirdi(form), shown.loan)} busy={yukleniyor} />
+          }
+        />
+      )}
     </>
   );
 }
 
-function Sonuc({ s }: { s: DegerlendirmeSonucu }) {
+function Sonuc({ s, riskNote }: { s: DegerlendirmeSonucu; riskNote: ReactNode }) {
   const egri = s.egri.map((e) => ({ ay: e.ay, batma: e.batma, erken: e.erken, acik: e.acik }));
   return (
     <section aria-live="polite">
@@ -220,6 +238,8 @@ function Sonuc({ s }: { s: DegerlendirmeSonucu }) {
         <p className="kucuk ikincil">{s.aciklama.birim}</p>
         <EtkenGrafigi etkenler={s.aciklama.etkenler} />
       </div>
+
+      {riskNote}
 
       <div className="not" style={{ marginTop: "1rem" }}>
         <strong>{s.not}</strong> Makro koşullar {s.varsayimlar.degerlendirme_ay} seviyesinde sabit tutulur; şoklar ilk{" "}

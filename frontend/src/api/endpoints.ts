@@ -5,6 +5,7 @@ import type {
   AskResponse,
   DegerlendirmeSonucu,
   EyaletOzeti,
+  ExplainResponse,
   KrediGirdisi,
   SecenekYaniti,
   KusakOzeti,
@@ -41,4 +42,8 @@ export const api = {
 
   /** LLM birkac tur arac cagirabilir: zaman asimi 90 sn (digerleri 15 sn) */
   ask: (istek: AskRequest, signal?: AbortSignal) => apiPost<AskResponse>("/ask", istek, signal, 90_000),
+
+  /** Risk notu (LLM + dogrulama): zaman asimi 90 sn */
+  explainLoan: (loan: KrediGirdisi, signal?: AbortSignal) =>
+    apiPost<ExplainResponse>("/loans/explain", loan, signal, 90_000),
 };

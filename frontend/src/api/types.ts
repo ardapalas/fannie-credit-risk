@@ -179,3 +179,23 @@ export interface AskResponse {
   sources: AskSource[];
   link: string | null;
 }
+
+// POST /loans/explain (risk notu): api/schemas/explain.py ile birebir ayni. Istek govdesi: KrediGirdisi.
+export interface NoteFactor {
+  ozellik_kodu: string;
+  yon: "artiriyor" | "azaltiyor";
+}
+
+export interface ExplainVerification {
+  sayilar_gecti: boolean; // metindeki her sayi verilen sayilardan biri
+  etkenler_gecti: boolean; // etkenler ilk 5 icinde, yon SHAP isaretiyle ayni
+  kapsama: number; // ilk 3 etkenden kaci anildi (0-3)
+  kiyas_gecti: boolean; // Python'un urettigi kiyas cumlesi metinde birebir
+  hatalar: string[];
+}
+
+export interface ExplainResponse {
+  metin: string;
+  etkenler: NoteFactor[];
+  dogrulama: ExplainVerification;
+}
