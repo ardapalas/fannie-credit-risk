@@ -6,6 +6,7 @@
 *.csv
 # Toplulastirilmis sonuc tablolari paylasilabilir (kredi bazinda satir YOK; eklemeden once kontrol et)
 !reports/tables/*.csv
+!reports/covid/*.csv
 *.parquet
 .env
 __pycache__/
