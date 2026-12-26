@@ -1,0 +1,5 @@
+series,n,old_missing,changed_pct,mean_diff,mean_abs_diff,p99_abs_diff,max_abs_diff,max_abs_pct,max_state,max_month
+issizlik_eyalet,10404,0,0.0,0.0,0.0,0.0,0.0,0.0,-,-
+hpi_eyalet,10302,102,93.89438943894388,-0.0779790331974374,0.2866356047369442,3.9399999999999977,12.0,2.93807996474304,NV,2019-10
+faiz_30y,10404,0,0.0,0.0,0.0,0.0,0.0,0.0,-,-
+issizlik_abd,10404,0,0.0,0.0,0.0,0.0,0.0,0.0,-,-
