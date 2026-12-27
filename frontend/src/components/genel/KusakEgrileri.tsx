@@ -5,6 +5,7 @@ import { eksenYuzde, yuzde } from "../../bicim";
 import { useRenkler } from "../../tema/Tema";
 
 const ALT = 24; // yas etiketleri
+const UST = 28; // en yuksek egrinin secili etiketi (egrinin 10 px ustunde) kesilmesin
 const ORTAK_YAS = 60; // ton: butun kusaklarin gozlendigi bir yasta karsilastirilir
 
 const degerAt = (s: VintageSerisi, yas: number) => s.noktalar.find((n) => n.yas === yas)?.deger ?? 0;
@@ -37,7 +38,7 @@ export function KusakEgrileri({ seriler }: { seriler: VintageSerisi[] }) {
   const h = boyut?.h ?? 0;
   const genis = w > 700;
   const x = (yas: number) => (yas / enYasli) * w;
-  const y = (d: number) => h - ALT - (d / (enCok * 1.06)) * (h - ALT);
+  const y = (d: number) => h - ALT - (d / enCok) * (h - ALT - UST);
   const yol = (s: VintageSerisi) =>
     s.noktalar.map((n, i) => `${i ? "L" : "M"}${x(n.yas).toFixed(1)} ${y(n.deger).toFixed(1)}`).join("");
 
