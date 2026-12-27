@@ -1,0 +1,7 @@
+state,unemployment_from,unemployment_to,training_defaults,monthly_default_pct
+FL,3.0,3.4,57,0.023
+FL,3.5,3.8,98,0.042
+FL,3.9,3.9,79,0.175
+FL,4.0,4.0,251,1.106
+FL,4.1,4.1,158,0.221
+FL,4.2,4.9,119,0.032
