@@ -95,11 +95,19 @@ class Secenek(BaseModel):
     ad: str
 
 
+class Kombinasyon(BaseModel):
+    konut_tipi: str
+    oturma_durumu: str
+    kredi_amaci: str
+
+
 class SecenekYaniti(BaseModel):
     kodlar: dict[str, list[Secenek]] = Field(description="Kategorik alanlar için geçerli kodlar (eğitimde görülen)")
     eyaletler: list[str]
     araliklar: dict[str, dict[str, float]] = Field(description="Sayısal alanların kabul edilen aralığı")
     egitim_araliklari: dict[str, dict[str, float]] = Field(description="Eğitimdeki %1 – %99 aralığı (uyarı eşiği)")
+    kombinasyonlar: list[Kombinasyon] = Field(description="Eğitimde en az 30 kredide görülen konut tipi × oturma × "
+                                                          "amaç kodları (diğerleri uyarı üretir)")
     makro_aylar: dict[str, str] = Field(description="Değerlendirme ayı için ilk / son / varsayılan")
     ornek_kredi: dict = Field(description="Tipik değerler (gerçek bir kredi değil)")
     not_: str = Field(alias="not")

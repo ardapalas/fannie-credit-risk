@@ -1,5 +1,5 @@
 /* Risk notu karti (Kredi degerlendirme). Vurgu rengi yalniz butonda (.dugme-birincil); rozetler notr / uyari. */
-.risk-note-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.risk-note-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .risk-note-head h2 { margin: 0; }
 .risk-note-text { font-family: var(--serif); font-size: 1.1rem; line-height: 1.6; color: var(--baslik); max-width: 72ch; margin: 1rem 0; }
 .risk-note-text-stale { color: var(--soluk); }

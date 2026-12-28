@@ -49,7 +49,7 @@ def _sema_araliklari() -> dict[str, dict[str, float]]:
 
 
 @router.get("/options", response_model=SecenekYaniti, response_model_by_alias=True,
-            summary="Değerlendirme formu için geçerli kodlar, aralıklar ve örnek kredi")
+            summary="Değerlendirme formu için geçerli kodlar, aralıklar, kombinasyonlar ve örnek kredi")
 def options(servis: Annotated[DegerlendirmeServisi, Depends(degerlendirme_servisi)]):
     ilk, son = servis.makro_aylari()
     egitim = {alan: {"p01": a.p01, "p99": a.p99}
@@ -59,7 +59,9 @@ def options(servis: Annotated[DegerlendirmeServisi, Depends(degerlendirme_servis
         "eyaletler": k.EYALETLER,
         "araliklar": _sema_araliklari(),
         "egitim_araliklari": egitim,
-        "makro_aylar": {"ilk": ilk, "son": son, "varsayilan": "2020-02"},
+        "kombinasyonlar": [{"konut_tipi": konut, "oturma_durumu": oturma, "kredi_amaci": amac}
+                           for konut, oturma, amac in servis.kombinasyonlar()],
+        "makro_aylar": {"ilk": ilk, "son": son, "varsayilan": k.EGITIM_DONEMI[1]},
         "ornek_kredi": ORNEK_KREDI,
         "not": k.PROTOTIP_NOTU,
     }

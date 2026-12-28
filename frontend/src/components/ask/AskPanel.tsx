@@ -77,11 +77,16 @@ function SourceTable({ source }: { source: AskSource }) {
   );
 }
 
+/** LLM cevabindaki **kalin** isaretleri. Metin React dugumu olarak yazilir (HTML yorumlanmaz); eslesmeyen ** aynen kalir. */
+function withBold(text: string) {
+  return text.split(/\*\*(?=\S)([^\n]*?\S)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
 function Message({ message, onNavigate }: { message: UiMessage; onNavigate: () => void }) {
   if (message.role === "user") return <div className="ask-msg ask-user">{message.content}</div>;
   return (
     <div className={message.failed ? "ask-msg ask-assistant ask-failed" : "ask-msg ask-assistant"}>
-      {message.content}
+      {withBold(message.content)}
       {message.link && (
         <Link to={message.link} className="ask-link" onClick={onNavigate}>
           Kredi Değerlendirme sayfasına git →

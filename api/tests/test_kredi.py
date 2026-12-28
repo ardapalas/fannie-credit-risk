@@ -117,7 +117,15 @@ def test_options(istemci):
     assert j["araliklar"]["kredi_skoru"] == {"en_az": 300, "en_cok": 850}
     assert j["araliklar"]["ortak_borclu_skoru"] == {"en_az": 300, "en_cok": 850}   # bos olabilen alan
     assert j["egitim_araliklari"]["ltv"] == {"p01": 20, "p99": 95}
-    assert j["makro_aylar"] == {"ilk": "2006-01", "son": "2020-12", "varsayilan": "2020-02"}
+    assert j["makro_aylar"] == {"ilk": "2006-01", "son": "2020-12", "varsayilan": "2012-12"}                # modelin gordugu donem
+    # yalniz kodlar: kredi sayisi yayimlanmaz
+    assert j["kombinasyonlar"] == [{"konut_tipi": "SF", "oturma_durumu": "P", "kredi_amaci": "P"}]
     assert "araştırma prototipidir" in j["not"]
     # ornek kredi semadan gecmeli
     assert istemci.post("/loans/evaluate", json=j["ornek_kredi"]).status_code == 200
+
+
+def test_options_varsayilan_ay_uyari_uretmez(istemci):
+    ay = istemci.get("/loans/options").json()["makro_aylar"]["varsayilan"]
+    r = degerlendir(istemci, degerlendirme_ay=ay)
+    assert r.status_code == 200 and r.json()["uyarilar"] == []

@@ -1,7 +1,7 @@
 """Risk notu kartının ekran görüntüleri (geliştirme aracı; gerçek OpenAI ÇAĞRILMAZ).
 
 POST /loans/explain yanıtı TARAYICIDA Playwright route ile sahte/sabit bir yanıtla değiştirilir (mock yalnız bu
-betikte; uygulama kodunda yok). Kredi: GET /loans/options'taki SENTETİK örnek kredi. Değerlendirme gerçek API'den.
+betikte; uygulama kodunda yok). Kredi: SENTETİK "Orta risk" profili (sampleLoans.ts). Değerlendirme gerçek API'den.
 
 Kullanım (önce API ve `npm run dev` çalışıyor olmalı):
     python frontend/scripts/risk_note_screenshot.py CIKTI_DIZINI [--adres http://localhost:5173]
@@ -41,7 +41,7 @@ def fulfill(body: dict, status: int = 200):
 
 def evaluate_example(page, address: str):
     page.goto(address + "/kredi", wait_until="networkidle")
-    page.get_by_role("button", name="Örnek kredi ile doldur").click()
+    page.get_by_role("button", name="Orta risk").click()
     page.get_by_role("button", name="Değerlendir").click()
     page.wait_for_selector(".risk-note", timeout=20_000)
 

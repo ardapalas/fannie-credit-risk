@@ -55,6 +55,10 @@ class DegerlendirmeServisi:
     def araliklar(self):
         return _dagilim(self.dagilim_depo)[0]
 
+    def kombinasyonlar(self) -> list[tuple[str, str, str]]:
+        """Egitimde >= 30 kredide gorulen (konut tipi, oturma durumu, kredi amaci) kodlari, sirali."""
+        return sorted(_dagilim(self.dagilim_depo)[1])
+
     def degerlendir(self, g: dict) -> dict:
         if self.model is None:
             raise ModelYuklenmedi("model yüklenmedi (models/ klasörü bulunamadı)")

@@ -15,11 +15,16 @@ Nihai model: kalibre LightGBM (etiket `model-v1`, dondurulmuş).
 | ![Genel bakış: 32 kuşağın birikimli batma eğrileri ve temel sayılar](docs/screenshots/genel-bakis.png) | ![Kuşaklar: kuşak bazında battı oranı ve birikimli eğriler](docs/screenshots/kusaklar.png) |
 | **Eyalet haritası** | **Senaryo analizi** |
 | ![Eyalet haritası: 2007 kredilerinin eyalet bazında battı oranı](docs/screenshots/eyalet-haritasi.png) | ![Senaryo analizi: makro şoklar altında birikimli batma ve erken kapanış](docs/screenshots/senaryo-analizi.png) |
-| **Kredi değerlendirme** | |
-| ![Kredi değerlendirme: örnek krediyle 60 aylık olasılıklar, en etkili özellikler ve uyarılar](docs/screenshots/kredi-degerlendirme.png) | |
+| **Kredi değerlendirme** | **Soru-cevap** |
+| ![Kredi değerlendirme: "Orta risk" örneğiyle 60 aylık olasılıklar ve en etkili özellikler](docs/screenshots/kredi-degerlendirme.png) | ![Soru-cevap: "Test döneminde batma AUC'si en yüksek model hangisi?" sorusu ve cevabı](docs/screenshots/soru-cevap.png) |
+
+**Risk notu** (kredi değerlendirme sayfasında)
+
+![Risk notu: sentetik "Orta risk" kredisi için üretilen, sayıları ve etkenleri doğrulanmış kısa metin](docs/screenshots/risk-notu.png)
 
 Arayüz yalnızca toplulaştırılmış veri gösterir; kredi değerlendirme sayfası girilen krediyi canlı hesaplar ve
-saklamaz (görüntüdeki değerler "Örnek kredi ile doldur" düğmesinin tipik değerleridir, gerçek bir kredi değil).
+saklamaz (görüntülerdeki kredi sentetik "Orta risk" örneğidir, gerçek bir kredi değil). Soru-cevap ve risk notu
+görüntülerindeki metinler gerçek LLM çıktısıdır, elle değiştirilmemiştir.
 Çalıştırma adımları: [Arayüz (React)](#arayüz-react).
 
 ## Kurulum
@@ -95,7 +100,7 @@ Swagger arayüzü: <http://localhost:8000/docs>
 | `GET /model/metrics?bolum=` | Doğrulama ve test metrikleri |
 | `GET /scenarios?issizlik=&ev_fiyati=&faiz=` | Izgaradaki en yakın stres senaryosu; aralık dışı değer 422 |
 | `POST /loans/evaluate` | Tek bir kredinin 60 aylık batma / erken kapanış olasılıkları ve en etkili 8 özellik (canlı hesap, kredi saklanmaz) |
-| `GET /loans/options` | Değerlendirme formu için geçerli kodlar, aralıklar, makro ayları ve örnek kredi |
+| `GET /loans/options` | Değerlendirme formu için geçerli kodlar, aralıklar, eğitimde görülen kombinasyonlar, makro ayları ve örnek kredi |
 
 ### Docker ile çalıştırma
 

@@ -149,6 +149,8 @@ export interface SecenekYaniti {
   eyaletler: string[];
   araliklar: Record<string, { en_az: number; en_cok: number }>;
   egitim_araliklari: Record<string, { p01: number; p99: number }>;
+  // Egitimde >= 30 kredide gorulen kombinasyonlar (yalniz kodlar)
+  kombinasyonlar: Pick<KrediGirdisi, "konut_tipi" | "oturma_durumu" | "kredi_amaci">[];
   makro_aylar: { ilk: string; son: string; varsayilan: string };
   ornek_kredi: KrediGirdisi;
   not: string;

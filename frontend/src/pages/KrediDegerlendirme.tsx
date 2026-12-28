@@ -7,6 +7,7 @@ import { RiskNote } from "../components/RiskNote";
 import { SenaryoGrafigi } from "../components/SenaryoGrafigi";
 import { StatKart } from "../components/StatKart";
 import { yuzde } from "../bicim";
+import { PROFILES, randomLoan } from "../domain/sampleLoans";
 import { useApi } from "../hooks/useApi";
 
 type Form = Record<keyof KrediGirdisi, string>;
@@ -63,6 +64,10 @@ function bosForm(s: SecenekYaniti): Form {
            issizlik_artis: "0", ev_fiyati_degisim: "0", faiz_degisim: "0" };
 }
 
+function loanToForm(loan: KrediGirdisi): Form {
+  return Object.fromEntries(Object.entries(loan).map(([k, v]) => [k, v === null ? "" : String(v)])) as Form;
+}
+
 function formdanGirdi(f: Form): KrediGirdisi {
   const g: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(f)) {
@@ -103,8 +108,7 @@ function Degerlendirici({ s }: { s: SecenekYaniti }) {
   const [yukleniyor, setYukleniyor] = useState(false);
   const degistir = (ad: keyof KrediGirdisi, v: string) => setForm((f) => ({ ...f, [ad]: v }));
 
-  const ornekDoldur = () =>
-    setForm(Object.fromEntries(Object.entries(s.ornek_kredi).map(([k, v]) => [k, v === null ? "" : String(v)])) as Form);
+  const currentLoan = formdanGirdi(form);
 
   const gonder = async (e: FormEvent) => {
     e.preventDefault();
@@ -129,11 +133,18 @@ function Degerlendirici({ s }: { s: SecenekYaniti }) {
   return (
     <>
       <form className="kart" onSubmit={gonder} noValidate={false}>
-        <div className="form-ust">
-          <button type="button" className="dugme" onClick={ornekDoldur}>
-            Örnek kredi ile doldur
+        <div className="form-ust" role="group" aria-label="Örnekle doldur">
+          <span>Örnekle doldur:</span>
+          {PROFILES.map((p) => (
+            <button key={p.id} type="button" className="dugme" aria-pressed={sameLoan(currentLoan, p.loan)}
+              onClick={() => setForm(loanToForm(p.loan))}>
+              {p.label}
+            </button>
+          ))}
+          <button type="button" className="dugme" onClick={() => setForm(loanToForm(randomLoan(s)))}>
+            Rastgele örnek
           </button>
-          <span className="kucuk ikincil">Tipik değerler; gerçek bir kredi değildir.</span>
+          <span className="kucuk ikincil">Bütün örnekler sentetiktir; gerçek bir kredi değildir.</span>
         </div>
         <div className="form-gruplari">
           {GRUPLAR.map((g) => (
@@ -191,7 +202,7 @@ function Degerlendirici({ s }: { s: SecenekYaniti }) {
         <Sonuc
           s={sonuc}
           riskNote={
-            <RiskNote key={shown.id} loan={shown.loan} stale={!sameLoan(formdanGirdi(form), shown.loan)} busy={yukleniyor} />
+            <RiskNote key={shown.id} loan={shown.loan} stale={!sameLoan(currentLoan, shown.loan)} busy={yukleniyor} />
           }
         />
       )}
@@ -223,7 +234,7 @@ function Sonuc({ s, riskNote }: { s: DegerlendirmeSonucu; riskNote: ReactNode })
         </div>
       )}
 
-      <div className="kart">
+      <div className="kart" style={{ marginTop: "1.25rem" }}>
         <h2>60 aylık birikimli olasılıklar</h2>
         <div className="izgara izgara-2">
           <SenaryoGrafigi olay="batma" secili={egri} baz={[]} bazMi ufuk={60} seriAdi="Bu kredi"

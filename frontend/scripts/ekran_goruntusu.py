@@ -39,7 +39,7 @@ def main():
 
             # Kredi degerlendirme: ornek krediyle doldur, gonder, sonucu bekle
             sayfa.goto(adres + "/kredi", wait_until="networkidle")
-            sayfa.get_by_role("button", name="Örnek kredi ile doldur").click()
+            sayfa.get_by_role("button", name="Orta risk").click()
             sayfa.get_by_role("button", name="Değerlendir").click()
             sayfa.wait_for_selector(".recharts-surface", timeout=20_000)
             sayfa.evaluate("window.scrollTo(0, 0)")   # yapiskan menu tam sayfa goruntusunde ustte kalsin
