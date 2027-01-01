@@ -189,3 +189,30 @@ def test_yonsuz_ad_ve_artis_kelimesi_atlanir():
 
 def test_buyuk_I_turkce_kucultulur():
     assert claims_of("KREDİ SKORU RİSKİ AZALTIYOR.") == {("borrower_credit_score_at_origination", DECREASES)}
+
+
+@pytest.mark.parametrize("text, up, down", [
+    ("Riski en çok azaltan etkenler kredi skoru (806) ve güncel LTV (46), artıran etken ise kredi yaşı (40).",
+     {"yas"}, {"borrower_credit_score_at_origination", "guncel_ltv"}),
+    ("Riski en çok artıran etken güncel LTV (58), en çok azaltan etkenler ise kredi skoru (2) ve faiz farkı (0,5) olarak görülüyor.",
+     {"guncel_ltv"}, {"borrower_credit_score_at_origination", "faiz_farki"}),
+    ("Kredi skoru riski azaltıyor, eyalet (OH) riski artırıyor ve güncel LTV riski azaltıyor.",
+     {"property_state"}, {"borrower_credit_score_at_origination", "guncel_ltv"}),
+    ("Güncel LTV (61) ve faiz farkı (1) riski en çok azaltan, kredi yaşı (3) ise riski en çok artıran etkenler arasındadır.",
+     {"yas"}, {"guncel_ltv", "faiz_farki"}),
+    ("Riski en çok artıran etkenler arasında kredi skoru (1) ve güncel LTV (2), azaltan etkenler arasında ise faiz farkı (3) yer alıyor.",
+     {"borrower_credit_score_at_origination", "guncel_ltv"}, {"faiz_farki"}),
+    ("Riski en çok artıran veya azaltan etkenler arasında kredi skoru riski azaltıyor, güncel LTV riski artırıyor.",
+     {"guncel_ltv"}, {"borrower_credit_score_at_origination"}),
+    ("Kredi skoru ve güncel LTV riski en çok artıran etkenler arasında yer alırken, faiz farkı riski azaltan etkenler arasındadır.",
+     {"borrower_credit_score_at_origination", "guncel_ltv"}, {"faiz_farki"}),
+])
+def test_iki_yonlu_listeler(text, up, down):
+    # Listenin son adı, sonraki parçanın yönünü almamalı (2026-12-30 düzeltmesi)
+    assert claims_of(text) == {(c, INCREASES) for c in up} | {(c, DECREASES) for c in down}
+
+
+def test_yanlis_yon_yakalanmaya_devam_eder():
+    # Eşleştirici metinde YAZANI okur: modelin tersini söyleyen not hâlâ hata verir
+    claims = factors_from_text("Riski en çok artıran etkenler kredi skoru ve güncel LTV.", NAMES)
+    assert len(check_factors(claims, TOP, 5).errors) == 1

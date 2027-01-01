@@ -265,13 +265,25 @@ def _direction_of(word: str) -> Direction:
     return INCREASES if any(word.startswith(w) for w in _INCREASE_WORDS) else DECREASES
 
 
+# 'artıran etken(ler) [ise] A ve B': sıfat biçimi, araya başka söz girmeden adın ÖNÜNDE -> sonraki adları niteler
+_PARTICIPLE_RE = re.compile(r"artıran|yükselten|azaltan|düşüren|hafifleten")
+_LEADS_NAME_RE = re.compile(r"(\s+etken\w*(\s+(ise|de|da|olarak|sırasıyla|şunlar\w*))*\s*[:,]?)?\s*")
+# 'artıran etkenler arasında A': yalnız önünde yönsüz ad yoksa ('A, artıran etkenler arasında' geriye bakar)
+_LEADS_AMONG_RE = re.compile(r"\s+etken\w*\s+arasında(\s+(ise|da))?\s*[:,]?\s*")
+_BOTH_WAYS_RE = re.compile(r"(veya|ya da|ve)\s*$")          # 'artıran veya azaltan etkenler': yön bildirmez
+
+
 def factors_from_text(text: str, names: dict[str, str]) -> list[FactorClaim]:
     """Serbest metinden (kod, yön) iddiaları. names: TÜM bilinen etken kodları -> Türkçe ad (ilk k dışı
     etkenler de yakalansın diye). Kural: her cümlede adları uzundan kısaya bulur (bulunan yer maskelenir:
-    'Güncel LTV' içindeki 'LTV' ayrıca sayılmaz); her adın yönü, adından sonra ve bir sonraki addan önce
-    gelen ilk yön kelimesidir; yoksa addan önceki en yakın yön kelimesi ('artıran etkenler A ve B');
-    o da yoksa cümlede sonra gelen ilk yön kelimesi ('A, B ve C riski artırıyor'). Yön bulunamayan ad
-    atlanır. 'artış' yön kelimesi sayılmaz: şoklar 'işsizlikte artış' diye anlatılır."""
+    'Güncel LTV' içindeki 'LTV' ayrıca sayılmaz), sonra adları ve yön kelimelerini soldan sağa okur:
+    - 'riski azaltan etkenler A ve B, artıran etken ise C': adın önündeki sıfat, bir sonraki yön kelimesine
+      kadar gelen adları niteler (A, B azaltıyor; C artırıyor);
+    - 'A ve B riski azaltıyor, C artırıyor': diğer yön kelimeleri kendinden önceki, yönü henüz bulunmamış
+      adları niteler. Sonda yönü bulunmamış ad kalırsa cümledeki son yön kelimesini alır.
+    Yön bulunamayan ad atlanır. 'artış' yön kelimesi sayılmaz: şoklar 'işsizlikte artış' diye anlatılır.
+    2026-12-30: önceki kural listenin son adına bir sonraki parçanın yönünü veriyordu (elle etiketlenen
+    15 notun 9'unda hata); değerlendirme sonuçları görüldükten sonra düzeltildi."""
     patterns = sorted(((code, _short_name(n)) for code, n in names.items() if _short_name(n)),
                       key=lambda x: len(x[1]), reverse=True)
     claims: list[FactorClaim] = []
@@ -282,13 +294,32 @@ def factors_from_text(text: str, names: dict[str, str]) -> list[FactorClaim]:
                 found.append((m.start(), m.end(), code))
                 masked = masked[:m.start()] + "\0" * (m.end() - m.start()) + masked[m.end():]
         found.sort()
-        words = [(m.start(), _direction_of(m.group())) for m in _DIRECTION_RE.finditer(sentence)]
-        for i, (start, end, code) in enumerate(found):
-            next_start = found[i + 1][0] if i + 1 < len(found) else len(sentence)
-            after = [d for pos, d in words if end <= pos < next_start]
-            before = [d for pos, d in words if pos < start]
-            later = [d for pos, d in words if pos >= end]
-            direction = after[0] if after else before[-1] if before else later[0] if later else None
-            if direction:
-                claims.append(FactorClaim(code, direction))
+        words = [(m.start(), m.group()) for m in _DIRECTION_RE.finditer(sentence)]
+        directions: list[Direction | None] = [None] * len(found)
+        leading: Direction | None = None        # adın önündeki sıfatın yönü
+        pending: list[int] = []                 # yönü henüz bulunmamış adlar
+        for pos, i, word in sorted([(s, i, None) for i, (s, _, _) in enumerate(found)]
+                                   + [(p, -1, w) for p, w in words], key=lambda e: e[0]):
+            if word is None:
+                if leading:
+                    directions[i] = leading
+                else:
+                    pending.append(i)
+                continue
+            participle = _PARTICIPLE_RE.match(sentence, pos)
+            next_name = next((s for s, _, _ in found if s > pos), None)
+            leads = participle and next_name is not None and (
+                _LEADS_NAME_RE.fullmatch(sentence, participle.end(), next_name)
+                or not pending and not _BOTH_WAYS_RE.search(sentence, 0, pos)
+                and _LEADS_AMONG_RE.fullmatch(sentence, participle.end(), next_name))
+            if leads:
+                leading = _direction_of(word)
+            else:
+                leading = None
+                for j in pending:
+                    directions[j] = _direction_of(word)
+                pending = []
+        for j in pending:
+            directions[j] = _direction_of(words[-1][1]) if words else None
+        claims += [FactorClaim(code, d) for (_, _, code), d in zip(found, directions) if d]
     return claims
